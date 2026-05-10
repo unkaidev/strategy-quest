@@ -1,0 +1,165 @@
+{
+	"subject": "Hoa",
+	"questions": [
+		{
+			"id": "Q001_HOA_DE",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "De",
+			"question_text": "Nguyên tử khối của Natri (Na) là bao nhiêu?",
+			"options": {
+				"A": "11",
+				"B": "23",
+				"C": "22",
+				"D": "24"
+			},
+			"correct_answer": "B",
+			"explanation": "Natri (Na) có nguyên tử khối = 23, số hiệu nguyên tử Z = 11",
+			"source": "sample"
+		},
+		{
+			"id": "Q002_HOA_DE",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "De",
+			"question_text": "Phân tử nước (H₂O) có bao nhiêu liên kết cộng hóa trị?",
+			"options": {
+				"A": "1",
+				"B": "2",
+				"C": "3",
+				"D": "4"
+			},
+			"correct_answer": "B",
+			"explanation": "H₂O có 2 liên kết O-H cộng hóa trị có cực",
+			"source": "sample"
+		},
+		{
+			"id": "Q003_HOA_DE",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "De",
+			"question_text": "Phản ứng nào dưới đây là phản ứng oxi hóa - khử?",
+			"options": {
+				"A": "NaCl + AgNO₃ → AgCl + NaNO₃",
+				"B": "HCl + NaOH → NaCl + H₂O",
+				"C": "Fe + 2HCl → FeCl₂ + H₂↑",
+				"D": "CaCO₃ → CaO + CO₂"
+			},
+			"correct_answer": "C",
+			"explanation": "Fe bị oxi hóa (0→+2), H bị khử (+1→0) → phản ứng oxi hóa khử",
+			"source": "sample"
+		},
+		{
+			"id": "Q004_HOA_DE",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "De",
+			"question_text": "Axit nào sau đây là axit mạnh?",
+			"options": {
+				"A": "CH₃COOH",
+				"B": "H₂CO₃",
+				"C": "HCl",
+				"D": "H₂S"
+			},
+			"correct_answer": "C",
+			"explanation": "HCl là axit mạnh, phân li hoàn toàn trong nước",
+			"source": "sample"
+		},
+		{
+			"id": "Q005_HOA_DE",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "De",
+			"question_text": "Nhóm chức của ancol (alcohol) là:",
+			"options": {
+				"A": "-COOH",
+				"B": "-CHO",
+				"C": "-OH",
+				"D": "-NH₂"
+			},
+			"correct_answer": "C",
+			"explanation": "Ancol chứa nhóm hydroxyl -OH",
+			"source": "sample"
+		},
+		{
+			"id": "Q006_HOA_TB",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "TrungBinh",
+			"question_text": "Cho 5,4 g nhôm (Al) tác dụng với dung dịch HCl dư. Thể tích H₂ thoát ra (đktc) là: (Al = 27)",
+			"options": {
+				"A": "2,24 lít",
+				"B": "4,48 lít",
+				"C": "6,72 lít",
+				"D": "3,36 lít"
+			},
+			"correct_answer": "C",
+			"explanation": "n(Al) = 5,4/27 = 0,2 mol. 2Al + 6HCl → 2AlCl₃ + 3H₂. n(H₂) = 0,3 mol → V = 0,3 × 22,4 = 6,72 lít",
+			"source": "sample"
+		},
+		{
+			"id": "Q007_HOA_TB",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "TrungBinh",
+			"question_text": "Phản ứng este hóa giữa CH₃COOH và C₂H₅OH tạo ra:",
+			"options": {
+				"A": "Etyl fomat",
+				"B": "Metyl axetat",
+				"C": "Etyl axetat",
+				"D": "Metyl propionat"
+			},
+			"correct_answer": "C",
+			"explanation": "CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O. Sản phẩm là etyl axetat",
+			"source": "sample"
+		},
+		{
+			"id": "Q008_HOA_TB",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "TrungBinh",
+			"question_text": "Kim loại nào sau đây có thể tác dụng với nước ở nhiệt độ thường?",
+			"options": {
+				"A": "Fe",
+				"B": "Cu",
+				"C": "Na",
+				"D": "Al"
+			},
+			"correct_answer": "C",
+			"explanation": "Na tác dụng mạnh với nước: 2Na + 2H₂O → 2NaOH + H₂↑",
+			"source": "sample"
+		},
+		{
+			"id": "Q009_HOA_KH",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "Kho",
+			"question_text": "Đốt cháy hoàn toàn 0,1 mol hỗn hợp gồm CH₄ và C₂H₄ thu được 0,14 mol CO₂. Thành phần % theo số mol của CH₄ trong hỗn hợp là:",
+			"options": {
+				"A": "40%",
+				"B": "50%",
+				"C": "60%",
+				"D": "70%"
+			},
+			"correct_answer": "C",
+			"explanation": "Gọi x mol CH₄, (0,1-x) mol C₂H₄. CO₂: x + 2(0,1-x) = 0,14 → 0,2-x = 0,14 → x = 0,06. %CH₄ = 60%",
+			"source": "sample"
+		},
+		{
+			"id": "Q010_HOA_KH",
+			"language": "VI",
+			"subject": "Hoa",
+			"difficulty": "Kho",
+			"question_text": "Trong phân tử benzene (C₆H₆), các liên kết C-C là:",
+			"options": {
+				"A": "3 đơn và 3 đôi xen kẽ",
+				"B": "Hoàn toàn đơn",
+				"C": "Trung gian giữa đơn và đôi (liên kết delocalized)",
+				"D": "Hoàn toàn đôi"
+			},
+			"correct_answer": "C",
+			"explanation": "Benzene có hệ electron π delocalized, các liên kết C-C đồng đều dài 1,40 Å (trung gian giữa đơn 1,54 Å và đôi 1,34 Å)",
+			"source": "sample"
+		}
+	]
+}

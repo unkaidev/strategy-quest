@@ -1,0 +1,25 @@
+{
+    "dirs":["res://tests/unit/", "res://tests/integration/"],
+    "prefix":"test_",
+    "suffix":".gd",
+    "include_subdirs": true,
+    "scripts":[
+        "res://tests/unit/test_game_state.gd",
+        "res://tests/unit/test_lobby.gd",
+        "res://tests/unit/test_question_database.gd",
+        "res://tests/unit/test_timer_manager.gd",
+        "res://tests/unit/test_quiz_validation.gd",
+        "res://tests/unit/test_gold_pool.gd",
+        "res://tests/unit/test_combat_formula.gd",
+        "res://tests/unit/test_token_requirement.gd"
+    ],
+    "log_level": 2,
+    "ignore_pause": false,
+    "hide_orphans": true,
+    "opacity": 100,
+    "gut_on_top": false,
+    "should_exit": false,
+    "should_exit_on_success": false,
+    "junit_xml_file": "",
+    "junit_xml_timestamp": false
+}

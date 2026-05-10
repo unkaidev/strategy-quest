@@ -1,0 +1,198 @@
+[gd_scene format=3 uid="uid://bmw573tnm4kox"]
+
+[ext_resource type="Script" uid="uid://ctcs0r48wcgpg" path="res://src/ui/startup/startup.gd" id="1"]
+
+[node name="Startup" type="Control" unique_id=185376995]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1682548892]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.1, 0.15, 1)
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=141412077]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -180.0
+offset_right = 160.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="VBox" unique_id=1215940026]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "StrategyQuest"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="VBox" unique_id=1752315907]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Game Chiến Thuật Giáo Dục"
+horizontal_alignment = 1
+
+[node name="LanguageSection" type="HBoxContainer" parent="VBox" unique_id=1094559710]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="LangVIButton" type="Button" parent="VBox/LanguageSection" unique_id=1940239318]
+custom_minimum_size = Vector2(155, 40)
+layout_mode = 2
+text = "Tiếng Việt"
+
+[node name="LangENButton" type="Button" parent="VBox/LanguageSection" unique_id=986484483]
+custom_minimum_size = Vector2(155, 40)
+layout_mode = 2
+text = "English"
+
+[node name="Spacer" type="Control" parent="VBox" unique_id=925987256]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="HostButton" type="Button" parent="VBox" unique_id=1452302882]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Host Trận Đấu (Giáo Viên)"
+
+[node name="QuizManagerButton" type="Button" parent="VBox" unique_id=679055]
+visible = false
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Soạn Câu Hỏi"
+
+[node name="JoinButton" type="Button" parent="VBox" unique_id=1415742011]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Tham Gia (Học Sinh)"
+
+[node name="JoinSection" type="VBoxContainer" parent="VBox" unique_id=1241661050]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="VBox/JoinSection" unique_id=1006897028]
+layout_mode = 2
+text = "Tên của bạn:"
+
+[node name="NameInput" type="LineEdit" parent="VBox/JoinSection" unique_id=811517743]
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+placeholder_text = "Nhập tên học sinh..."
+max_length = 30
+
+[node name="ScanButton" type="Button" parent="VBox/JoinSection" unique_id=1413031204]
+custom_minimum_size = Vector2(320, 44)
+layout_mode = 2
+text = "🔍 Tìm Host Tự Động"
+
+[node name="ScanResults" type="VBoxContainer" parent="VBox/JoinSection" unique_id=40735890]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ScanStatusLabel" type="Label" parent="VBox/JoinSection/ScanResults" unique_id=841129826]
+modulate = Color(0.7, 0.7, 0.7, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Đang tìm kiếm..."
+horizontal_alignment = 1
+
+[node name="HostList" type="VBoxContainer" parent="VBox/JoinSection/ScanResults" unique_id=209998478]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OrLabel" type="Label" parent="VBox/JoinSection" unique_id=1921308776]
+modulate = Color(0.5, 0.5, 0.5, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "— hoặc nhập thủ công —"
+horizontal_alignment = 1
+
+[node name="IPLabel" type="Label" parent="VBox/JoinSection" unique_id=652473616]
+layout_mode = 2
+text = "Địa chỉ IP của giáo viên:"
+
+[node name="IPInput" type="LineEdit" parent="VBox/JoinSection" unique_id=857524476]
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+placeholder_text = "192.168.1.x"
+
+[node name="PortLabel" type="Label" parent="VBox/JoinSection" unique_id=308909585]
+layout_mode = 2
+text = "Port:"
+
+[node name="PortInput" type="LineEdit" parent="VBox/JoinSection" unique_id=60016511]
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+placeholder_text = "7777"
+
+[node name="ConnectButton" type="Button" parent="VBox/JoinSection" unique_id=1288842731]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Kết Nối"
+
+[node name="StatusLabel" type="Label" parent="VBox" unique_id=1413907957]
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LoadingBar" type="ProgressBar" parent="VBox" unique_id=1220020032]
+visible = false
+custom_minimum_size = Vector2(320, 8)
+layout_mode = 2
+show_percentage = false
+indeterminate = true
+editor_preview_indeterminate = false
+
+[node name="DisconnectButton" type="Button" parent="VBox" unique_id=905336213]
+visible = false
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Ngắt Kết Nối"
+
+[node name="SetupButton" type="Button" parent="VBox" unique_id=599812080]
+visible = false
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+text = "Cài Đặt Trận"
+
+[node name="BackButton" type="Button" parent="VBox" unique_id=307030973]
+visible = false
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+text = "Quay Lại"
+
+[node name="ChangePasswordButton" type="Button" parent="VBox" unique_id=519320043]
+visible = false
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+text = "Đổi Mật Khẩu"
+
+[connection signal="pressed" from="VBox/LanguageSection/LangVIButton" to="." method="_on_lang_vi_pressed"]
+[connection signal="pressed" from="VBox/LanguageSection/LangENButton" to="." method="_on_lang_en_pressed"]
+[connection signal="pressed" from="VBox/HostButton" to="." method="_on_host_button_pressed"]
+[connection signal="pressed" from="VBox/QuizManagerButton" to="." method="_on_quiz_manager_pressed"]
+[connection signal="pressed" from="VBox/JoinButton" to="." method="_on_join_button_pressed"]
+[connection signal="pressed" from="VBox/JoinSection/ScanButton" to="." method="_on_scan_pressed"]
+[connection signal="pressed" from="VBox/JoinSection/ConnectButton" to="." method="_on_connect_button_pressed"]
+[connection signal="pressed" from="VBox/DisconnectButton" to="." method="_on_disconnect_pressed"]
+[connection signal="pressed" from="VBox/SetupButton" to="." method="_on_setup_button_pressed"]
+[connection signal="pressed" from="VBox/BackButton" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="VBox/ChangePasswordButton" to="." method="_on_change_password_pressed"]

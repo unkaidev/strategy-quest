@@ -1,0 +1,65 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="StrategyQuest"
+config/description="Educational Vietnamese strategy game for classroom use"
+run/main_scene="res://src/ui/startup/RoleSelect.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+config/icon="res://assets/art/ui/icon.svg"
+
+[autoload]
+
+GameState="*res://src/core/game_state.gd"
+NetworkManager="*res://src/networking/network_manager.gd"
+SettingsManager="*res://src/core/settings_manager.gd"
+AudioManager="*res://src/core/audio_manager.gd"
+QuestionDatabase="*res://src/core/question_database.gd"
+MapManager="*res://src/core/map_manager.gd"
+TimerManager="*res://src/core/timer_manager.gd"
+ResourceManager="*res://src/core/resource_manager.gd"
+QuizSystem="*res://src/core/quiz_system.gd"
+InputSystem="*res://src/core/input_system.gd"
+WeaponDefenseSystem="*res://src/core/weapon_defense.gd"
+CombatSystem="*res://src/core/combat_system.gd"
+OccupancySystem="*res://src/core/occupancy_system.gd"
+AntiCheat="*res://src/core/anti_cheat.gd"
+MatchLogger="*res://src/core/match_logger.gd"
+SpawnPlacement="*res://src/gameplay/spawn_placement.gd"
+ScoringRanking="*res://src/core/scoring_ranking.gd"
+AnimationManager="*res://src/gameplay/animation_manager.gd"
+SceneTransition="*res://src/ui/common/scene_transition.gd"
+MovementSystem="*res://src/core/movement_system.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[input]
+
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194309,"physical_keycode":0,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+, Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":32,"physical_keycode":0,"key_label":0,"unicode":32,"location":0,"echo":false,"script":null)
+, Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":0,"button_index":0,"pressure":0.0,"pressed":false,"script":null)
+]
+}
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

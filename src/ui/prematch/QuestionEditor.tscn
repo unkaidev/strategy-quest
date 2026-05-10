@@ -1,0 +1,230 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/prematch/question_editor.gd" id="1"]
+
+[node name="QuestionEditor" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+visible = false
+
+[node name="Overlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -310.0
+offset_top = -360.0
+offset_right = 310.0
+offset_bottom = 360.0
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Panel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Form" type="VBoxContainer" parent="Panel/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(580, 0)
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+text = "Thêm Câu Hỏi"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="QuestionSection" type="VBoxContainer" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="QuestionLabel" type="Label" parent="Panel/ScrollContainer/Form/QuestionSection"]
+layout_mode = 2
+text = "Câu hỏi *"
+
+[node name="QuestionInput" type="TextEdit" parent="Panel/ScrollContainer/Form/QuestionSection"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 80)
+placeholder_text = "Nhập nội dung câu hỏi..."
+
+[node name="OptionsSection" type="VBoxContainer" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OptionsLabel" type="Label" parent="Panel/ScrollContainer/Form/OptionsSection"]
+layout_mode = 2
+text = "Đáp án *"
+
+[node name="OptionsGrid" type="GridContainer" parent="Panel/ScrollContainer/Form/OptionsSection"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="LabelA" type="Label" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+text = "A:"
+custom_minimum_size = Vector2(22, 0)
+vertical_alignment = 1
+
+[node name="OptionAInput" type="LineEdit" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Đáp án A"
+custom_minimum_size = Vector2(0, 36)
+
+[node name="LabelB" type="Label" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+text = "B:"
+vertical_alignment = 1
+
+[node name="OptionBInput" type="LineEdit" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Đáp án B"
+custom_minimum_size = Vector2(0, 36)
+
+[node name="LabelC" type="Label" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+text = "C:"
+vertical_alignment = 1
+
+[node name="OptionCInput" type="LineEdit" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Đáp án C"
+custom_minimum_size = Vector2(0, 36)
+
+[node name="LabelD" type="Label" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+text = "D:"
+vertical_alignment = 1
+
+[node name="OptionDInput" type="LineEdit" parent="Panel/ScrollContainer/Form/OptionsSection/OptionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Đáp án D"
+custom_minimum_size = Vector2(0, 36)
+
+[node name="AnswerSection" type="VBoxContainer" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CorrectLabel" type="Label" parent="Panel/ScrollContainer/Form/AnswerSection"]
+layout_mode = 2
+text = "Đáp án đúng *"
+
+[node name="AnswerRow" type="HBoxContainer" parent="Panel/ScrollContainer/Form/AnswerSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AnswerA" type="Button" parent="Panel/ScrollContainer/Form/AnswerSection/AnswerRow"]
+layout_mode = 2
+text = "A"
+toggle_mode = true
+custom_minimum_size = Vector2(64, 36)
+
+[node name="AnswerB" type="Button" parent="Panel/ScrollContainer/Form/AnswerSection/AnswerRow"]
+layout_mode = 2
+text = "B"
+toggle_mode = true
+custom_minimum_size = Vector2(64, 36)
+
+[node name="AnswerC" type="Button" parent="Panel/ScrollContainer/Form/AnswerSection/AnswerRow"]
+layout_mode = 2
+text = "C"
+toggle_mode = true
+custom_minimum_size = Vector2(64, 36)
+
+[node name="AnswerD" type="Button" parent="Panel/ScrollContainer/Form/AnswerSection/AnswerRow"]
+layout_mode = 2
+text = "D"
+toggle_mode = true
+custom_minimum_size = Vector2(64, 36)
+
+[node name="MetaSection" type="HBoxContainer" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SubjectLabel" type="Label" parent="Panel/ScrollContainer/Form/MetaSection"]
+layout_mode = 2
+text = "Môn học *"
+vertical_alignment = 1
+
+[node name="SubjectDropdown" type="OptionButton" parent="Panel/ScrollContainer/Form/MetaSection"]
+layout_mode = 2
+custom_minimum_size = Vector2(130, 36)
+
+[node name="DiffSection" type="HBoxContainer" parent="Panel/ScrollContainer/Form/MetaSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DiffLabel" type="Label" parent="Panel/ScrollContainer/Form/MetaSection/DiffSection"]
+layout_mode = 2
+text = "Độ khó *"
+vertical_alignment = 1
+
+[node name="DiffEasy" type="Button" parent="Panel/ScrollContainer/Form/MetaSection/DiffSection"]
+layout_mode = 2
+text = "Dễ"
+toggle_mode = true
+custom_minimum_size = Vector2(60, 36)
+
+[node name="DiffMedium" type="Button" parent="Panel/ScrollContainer/Form/MetaSection/DiffSection"]
+layout_mode = 2
+text = "Trung bình"
+toggle_mode = true
+custom_minimum_size = Vector2(100, 36)
+
+[node name="DiffHard" type="Button" parent="Panel/ScrollContainer/Form/MetaSection/DiffSection"]
+layout_mode = 2
+text = "Khó"
+toggle_mode = true
+custom_minimum_size = Vector2(60, 36)
+
+[node name="ExplanationSection" type="VBoxContainer" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ExplanationLabel" type="Label" parent="Panel/ScrollContainer/Form/ExplanationSection"]
+layout_mode = 2
+text = "Giải thích (không bắt buộc)"
+
+[node name="ExplanationInput" type="LineEdit" parent="Panel/ScrollContainer/Form/ExplanationSection"]
+layout_mode = 2
+placeholder_text = "Giải thích đáp án..."
+custom_minimum_size = Vector2(0, 36)
+
+[node name="ErrorLabel" type="Label" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+text = ""
+modulate = Color(1, 0.3, 0.3, 1)
+autowrap_mode = 3
+custom_minimum_size = Vector2(0, 20)
+
+[node name="ActionRow" type="HBoxContainer" parent="Panel/ScrollContainer/Form"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="CancelButton" type="Button" parent="Panel/ScrollContainer/Form/ActionRow"]
+layout_mode = 2
+text = "Hủy"
+custom_minimum_size = Vector2(110, 40)
+
+[node name="SaveButton" type="Button" parent="Panel/ScrollContainer/Form/ActionRow"]
+layout_mode = 2
+text = "Lưu"
+custom_minimum_size = Vector2(110, 40)
