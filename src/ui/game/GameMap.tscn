@@ -1,0 +1,286 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/game/game_map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/ui/game/QuizOverlay.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://src/ui/game/ActionOverlay.tscn" id="3"]
+
+[node name="GameMap" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.05, 0.07, 0.1, 1)
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 0
+
+[node name="TopBar" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+theme_override_constants/separation = 16
+
+[node name="MatchNameLabel" type="Label" parent="Layout/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "StrategyQuest"
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="TimerLabel" type="Label" parent="Layout/TopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+size_flags_horizontal = 2
+text = "10:00"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="ContentArea" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="TeamPanel" type="VBoxContainer" parent="Layout/ContentArea"]
+layout_mode = 2
+custom_minimum_size = Vector2(260, 0)
+theme_override_constants/separation = 8
+
+[node name="TeamRedPanel" type="VBoxContainer" parent="Layout/ContentArea/TeamPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="TeamRedHeader" type="Label" parent="Layout/ContentArea/TeamPanel/TeamRedPanel"]
+layout_mode = 2
+text = "Team Đỏ"
+modulate = Color(1, 0.3, 0.3, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="RankLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamRedPanel"]
+layout_mode = 2
+text = "Hạng: #1"
+theme_override_font_sizes/font_size = 13
+modulate = Color(1, 0.9, 0.4, 1)
+
+[node name="GoldLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamRedPanel"]
+layout_mode = 2
+text = "Vàng: 0"
+theme_override_font_sizes/font_size = 13
+
+[node name="CastlesLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamRedPanel"]
+layout_mode = 2
+text = "Lâu đài: 0"
+theme_override_font_sizes/font_size = 13
+
+[node name="ResourcesLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamRedPanel"]
+layout_mode = 2
+text = "Gỗ: 0  Đá: 0  Sắt: 0"
+theme_override_font_sizes/font_size = 11
+modulate = Color(0.75, 0.75, 0.75, 1)
+
+[node name="HSeparatorRB" type="HSeparator" parent="Layout/ContentArea/TeamPanel"]
+layout_mode = 2
+
+[node name="TeamBluePanel" type="VBoxContainer" parent="Layout/ContentArea/TeamPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="TeamBlueHeader" type="Label" parent="Layout/ContentArea/TeamPanel/TeamBluePanel"]
+layout_mode = 2
+text = "Team Xanh"
+modulate = Color(0.3, 0.6, 1, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="RankLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamBluePanel"]
+layout_mode = 2
+text = "Hạng: #1"
+theme_override_font_sizes/font_size = 13
+modulate = Color(1, 0.9, 0.4, 1)
+
+[node name="GoldLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamBluePanel"]
+layout_mode = 2
+text = "Vàng: 0"
+theme_override_font_sizes/font_size = 13
+
+[node name="CastlesLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamBluePanel"]
+layout_mode = 2
+text = "Lâu đài: 0"
+theme_override_font_sizes/font_size = 13
+
+[node name="ResourcesLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamBluePanel"]
+layout_mode = 2
+text = "Gỗ: 0  Đá: 0  Sắt: 0"
+theme_override_font_sizes/font_size = 11
+modulate = Color(0.75, 0.75, 0.75, 1)
+
+[node name="HSeparatorBY" type="HSeparator" parent="Layout/ContentArea/TeamPanel"]
+layout_mode = 2
+
+[node name="TeamYellowPanel" type="VBoxContainer" parent="Layout/ContentArea/TeamPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="TeamYellowHeader" type="Label" parent="Layout/ContentArea/TeamPanel/TeamYellowPanel"]
+layout_mode = 2
+text = "Team Vàng"
+modulate = Color(1, 0.85, 0.1, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="RankLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamYellowPanel"]
+layout_mode = 2
+text = "Hạng: #1"
+theme_override_font_sizes/font_size = 13
+modulate = Color(1, 0.9, 0.4, 1)
+
+[node name="GoldLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamYellowPanel"]
+layout_mode = 2
+text = "Vàng: 0"
+theme_override_font_sizes/font_size = 13
+
+[node name="CastlesLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamYellowPanel"]
+layout_mode = 2
+text = "Lâu đài: 0"
+theme_override_font_sizes/font_size = 13
+
+[node name="ResourcesLabel" type="Label" parent="Layout/ContentArea/TeamPanel/TeamYellowPanel"]
+layout_mode = 2
+text = "Gỗ: 0  Đá: 0  Sắt: 0"
+theme_override_font_sizes/font_size = 11
+modulate = Color(0.75, 0.75, 0.75, 1)
+
+[node name="VSeparator" type="VSeparator" parent="Layout/ContentArea"]
+layout_mode = 2
+
+[node name="MapArea" type="Control" parent="Layout/ContentArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MapPlaceholderLabel" type="Label" parent="Layout/ContentArea/MapArea"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -40.0
+offset_right = 100.0
+offset_bottom = 40.0
+text = "Bản Đồ
+(Sprint 3)"
+horizontal_alignment = 1
+vertical_alignment = 1
+modulate = Color(0.5, 0.5, 0.5, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="BottomBar" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 52)
+theme_override_constants/separation = 8
+
+[node name="EventLog" type="VBoxContainer" parent="Layout/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="EventLine1" type="Label" parent="Layout/BottomBar/EventLog"]
+layout_mode = 2
+text = ""
+modulate = Color(0.8, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="EventLine2" type="Label" parent="Layout/BottomBar/EventLog"]
+layout_mode = 2
+text = ""
+modulate = Color(0.8, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="EventLine3" type="Label" parent="Layout/BottomBar/EventLog"]
+layout_mode = 2
+text = ""
+modulate = Color(0.8, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="HostControls" type="HBoxContainer" parent="Layout/BottomBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PauseButton" type="Button" parent="Layout/BottomBar/HostControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 44)
+text = "Tạm Dừng"
+theme_override_font_sizes/font_size = 14
+
+[node name="EndMatchButton" type="Button" parent="Layout/BottomBar/HostControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 44)
+text = "Kết Thúc Trận"
+theme_override_font_sizes/font_size = 14
+
+[node name="TestQuizButton" type="Button" parent="Layout/BottomBar/HostControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 44)
+text = "Test Quiz"
+theme_override_font_sizes/font_size = 14
+modulate = Color(0.6, 1, 0.6, 1)
+
+[node name="PauseOverlay" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+modulate = Color(0, 0, 0, 0.7)
+mouse_filter = 2
+visible = false
+
+[node name="PauseLabel" type="Label" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -60.0
+offset_right = 200.0
+offset_bottom = 60.0
+text = "TẠM DỪNG
+Chờ giáo viên..."
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 36
+
+[node name="EarlyTermBanner" type="Panel" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_top = 48.0
+offset_bottom = 88.0
+modulate = Color(0.8, 0.15, 0.15, 1)
+visible = false
+
+[node name="BannerLabel" type="Label" parent="EarlyTermBanner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "⚠ 2+ team không có người chơi — Kết thúc sớm?"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="QuizOverlay" parent="." instance=ExtResource("2")]
+
+[node name="ActionOverlay" parent="." instance=ExtResource("3")]

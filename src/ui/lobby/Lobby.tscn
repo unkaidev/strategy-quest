@@ -1,0 +1,117 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/lobby/lobby.gd" id="1"]
+
+[node name="Lobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.08, 0.08, 0.12, 1)
+
+[node name="Main" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = -16.0
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Main"]
+layout_mode = 2
+text = "Phòng Chờ"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 26
+
+[node name="KhoiLabel" type="Label" parent="Main"]
+layout_mode = 2
+text = "Khối thi: —"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="SelfInfoBar" type="PanelContainer" parent="Main"]
+layout_mode = 2
+
+[node name="SelfInfoLabel" type="Label" parent="Main/SelfInfoBar"]
+layout_mode = 2
+text = "Bạn: ..."
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="PlayersPanel" type="PanelContainer" parent="Main"]
+layout_mode = 2
+visible = false
+
+[node name="PlayersContent" type="VBoxContainer" parent="Main/PlayersPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PlayersPanelTitle" type="Label" parent="Main/PlayersPanel/PlayersContent"]
+layout_mode = 2
+text = "Học sinh kết nối (0)"
+theme_override_font_sizes/font_size = 13
+modulate = Color(0.7, 0.7, 0.7, 1)
+
+[node name="PlayersList" type="VBoxContainer" parent="Main/PlayersPanel/PlayersContent"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="WaitingSection" type="HBoxContainer" parent="Main"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WaitingLabel" type="Label" parent="Main/WaitingSection"]
+layout_mode = 2
+text = "Chưa chọn team:"
+theme_override_font_sizes/font_size = 13
+modulate = Color(0.7, 0.7, 0.7, 1)
+
+[node name="WaitingNames" type="Label" parent="Main/WaitingSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="TeamsRow" type="HBoxContainer" parent="Main"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="BottomBar" type="HBoxContainer" parent="Main"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="Main/BottomBar"]
+layout_mode = 2
+text = "Rời Phòng"
+custom_minimum_size = Vector2(130, 44)
+
+[node name="StatusLabel" type="Label" parent="Main/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+text = "Chờ người chơi..."
+
+[node name="ReadyButton" type="Button" parent="Main/BottomBar"]
+layout_mode = 2
+text = "Sẵn Sàng"
+custom_minimum_size = Vector2(150, 44)
+visible = false
+
+[node name="StartButton" type="Button" parent="Main/BottomBar"]
+layout_mode = 2
+text = "Bắt Đầu Trận"
+custom_minimum_size = Vector2(180, 44)
+visible = false
+disabled = true

@@ -1,0 +1,67 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/prematch/pre_match_setup.gd" id="1"]
+
+[node name="PreMatchSetup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.1, 0.1, 0.15, 1)
+
+[node name="Main" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = -16.0
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Main"]
+layout_mode = 2
+text = "Cài Đặt Trận Đấu"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
+
+[node name="HintLabel" type="Label" parent="Main"]
+layout_mode = 2
+text = "Chọn tổ hợp khối thi cho trận đấu này."
+horizontal_alignment = 1
+
+[node name="KhoiGrid" type="GridContainer" parent="Main"]
+layout_mode = 2
+size_flags_vertical = 3
+columns = 4
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="BottomBar" type="HBoxContainer" parent="Main"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="Main/BottomBar"]
+layout_mode = 2
+text = "Quay lại"
+custom_minimum_size = Vector2(130, 40)
+
+[node name="StatusLabel" type="Label" parent="Main/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+text = "Chưa chọn tổ hợp"
+
+[node name="OpenLobbyButton" type="Button" parent="Main/BottomBar"]
+layout_mode = 2
+text = "Mở Lobby"
+custom_minimum_size = Vector2(160, 40)
+disabled = true

@@ -1,0 +1,165 @@
+{
+	"subject": "Ly",
+	"questions": [
+		{
+			"id": "Q001_LY_DE",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "De",
+			"question_text": "Đơn vị đo lực trong hệ SI là:",
+			"options": {
+				"A": "Pascal (Pa)",
+				"B": "Newton (N)",
+				"C": "Joule (J)",
+				"D": "Watt (W)"
+			},
+			"correct_answer": "B",
+			"explanation": "Lực đo bằng Newton (N) trong hệ SI",
+			"source": "sample"
+		},
+		{
+			"id": "Q002_LY_DE",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "De",
+			"question_text": "Vận tốc ánh sáng trong chân không xấp xỉ bằng:",
+			"options": {
+				"A": "3 × 10⁶ m/s",
+				"B": "3 × 10⁷ m/s",
+				"C": "3 × 10⁸ m/s",
+				"D": "3 × 10⁹ m/s"
+			},
+			"correct_answer": "C",
+			"explanation": "c ≈ 3 × 10⁸ m/s",
+			"source": "sample"
+		},
+		{
+			"id": "Q003_LY_DE",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "De",
+			"question_text": "Định luật Ohm phát biểu: Cường độ dòng điện I qua điện trở R tỉ lệ như thế nào với hiệu điện thế U?",
+			"options": {
+				"A": "I = U × R",
+				"B": "I = U / R",
+				"C": "I = R / U",
+				"D": "I = U² / R"
+			},
+			"correct_answer": "B",
+			"explanation": "Định luật Ohm: I = U/R",
+			"source": "sample"
+		},
+		{
+			"id": "Q004_LY_DE",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "De",
+			"question_text": "Một vật có khối lượng 2 kg. Trọng lực tác dụng lên vật (g = 10 m/s²) là:",
+			"options": {
+				"A": "2 N",
+				"B": "10 N",
+				"C": "20 N",
+				"D": "200 N"
+			},
+			"correct_answer": "C",
+			"explanation": "P = mg = 2 × 10 = 20 N",
+			"source": "sample"
+		},
+		{
+			"id": "Q005_LY_DE",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "De",
+			"question_text": "Công thức tính động năng của vật có khối lượng m chuyển động với vận tốc v là:",
+			"options": {
+				"A": "Eđ = mv",
+				"B": "Eđ = mv²",
+				"C": "Eđ = ½mv²",
+				"D": "Eđ = ½mv"
+			},
+			"correct_answer": "C",
+			"explanation": "Động năng Eđ = ½mv²",
+			"source": "sample"
+		},
+		{
+			"id": "Q006_LY_TB",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "TrungBinh",
+			"question_text": "Một vật ném ngang từ độ cao H với vận tốc ban đầu v₀. Thời gian rơi xuống đất (g = 10 m/s²) khi H = 20 m là:",
+			"options": {
+				"A": "1 s",
+				"B": "2 s",
+				"C": "4 s",
+				"D": "√2 s"
+			},
+			"correct_answer": "B",
+			"explanation": "H = ½gt² → t = √(2H/g) = √(40/10) = √4 = 2 s",
+			"source": "sample"
+		},
+		{
+			"id": "Q007_LY_TB",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "TrungBinh",
+			"question_text": "Sóng âm truyền nhanh nhất trong môi trường nào?",
+			"options": {
+				"A": "Chân không",
+				"B": "Không khí",
+				"C": "Nước",
+				"D": "Chất rắn"
+			},
+			"correct_answer": "D",
+			"explanation": "Sóng âm truyền nhanh nhất trong chất rắn vì mật độ và độ đàn hồi cao",
+			"source": "sample"
+		},
+		{
+			"id": "Q008_LY_TB",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "TrungBinh",
+			"question_text": "Hiện tượng quang điện ngoài xảy ra khi:",
+			"options": {
+				"A": "Tần số ánh sáng nhỏ hơn giới hạn quang điện",
+				"B": "Tần số ánh sáng bằng giới hạn quang điện",
+				"C": "Tần số ánh sáng lớn hơn hoặc bằng giới hạn quang điện",
+				"D": "Cường độ sáng đủ lớn"
+			},
+			"correct_answer": "C",
+			"explanation": "Hiện tượng quang điện xảy ra khi f ≥ f₀ (tần số giới hạn)",
+			"source": "sample"
+		},
+		{
+			"id": "Q009_LY_KH",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "Kho",
+			"question_text": "Hạt nhân ²³⁸U phóng xạ α. Hạt nhân con tạo thành là:",
+			"options": {
+				"A": "²³⁴Th",
+				"B": "²³⁴Pa",
+				"C": "²³⁶U",
+				"D": "²³⁴U"
+			},
+			"correct_answer": "A",
+			"explanation": "Phóng xạ α: Z giảm 2, A giảm 4. 238-4=234, 92-2=90 → ²³⁴₉₀Th",
+			"source": "sample"
+		},
+		{
+			"id": "Q010_LY_KH",
+			"language": "VI",
+			"subject": "Ly",
+			"difficulty": "Kho",
+			"question_text": "Trong mạch LC lý tưởng, chu kỳ dao động riêng T được tính bởi:",
+			"options": {
+				"A": "T = 2π√(L/C)",
+				"B": "T = 2π√(LC)",
+				"C": "T = 2π/√(LC)",
+				"D": "T = √(LC)/2π"
+			},
+			"correct_answer": "B",
+			"explanation": "T = 2π√(LC), trong đó L là độ tự cảm, C là điện dung",
+			"source": "sample"
+		}
+	]
+}

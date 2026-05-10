@@ -1,0 +1,142 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/startup/role_select.gd" id="1"]
+
+[node name="RoleSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.1, 0.1, 0.15, 1)
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -220.0
+offset_right = 160.0
+offset_bottom = 220.0
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="VBox"]
+layout_mode = 2
+text = "StrategyQuest"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 28
+
+[node name="SubtitleLabel" type="Label" parent="VBox"]
+layout_mode = 2
+text = "Game Chiến Thuật Giáo Dục"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="LanguageSection" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="LangVIButton" type="Button" parent="VBox/LanguageSection"]
+layout_mode = 2
+text = "Tiếng Việt"
+custom_minimum_size = Vector2(155, 40)
+
+[node name="LangENButton" type="Button" parent="VBox/LanguageSection"]
+layout_mode = 2
+text = "English"
+custom_minimum_size = Vector2(155, 40)
+
+[node name="Spacer" type="Control" parent="VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 16)
+
+[node name="RoleSection" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RoleLabel" type="Label" parent="VBox/RoleSection"]
+layout_mode = 2
+text = "Bạn là ai? / Who are you?"
+horizontal_alignment = 1
+
+[node name="TeacherButton" type="Button" parent="VBox/RoleSection"]
+layout_mode = 2
+text = "Giáo Viên  (Teacher)"
+custom_minimum_size = Vector2(320, 52)
+theme_override_font_sizes/font_size = 16
+
+[node name="StudentButton" type="Button" parent="VBox/RoleSection"]
+layout_mode = 2
+text = "Học Sinh  (Student)"
+custom_minimum_size = Vector2(320, 52)
+theme_override_font_sizes/font_size = 16
+
+[node name="PasswordSection" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+visible = false
+
+[node name="PasswordTitleLabel" type="Label" parent="VBox/PasswordSection"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+
+[node name="PasswordInput" type="LineEdit" parent="VBox/PasswordSection"]
+layout_mode = 2
+placeholder_text = "Mật khẩu..."
+secret = true
+custom_minimum_size = Vector2(320, 44)
+
+[node name="ConfirmPasswordLabel" type="Label" parent="VBox/PasswordSection"]
+layout_mode = 2
+text = "Nhập lại mật khẩu:"
+visible = false
+
+[node name="ConfirmPasswordInput" type="LineEdit" parent="VBox/PasswordSection"]
+layout_mode = 2
+placeholder_text = "Nhập lại..."
+secret = true
+custom_minimum_size = Vector2(320, 44)
+visible = false
+
+[node name="ActionRow" type="HBoxContainer" parent="VBox/PasswordSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="VBox/PasswordSection/ActionRow"]
+layout_mode = 2
+text = "Quay Lại"
+custom_minimum_size = Vector2(154, 44)
+
+[node name="ConfirmButton" type="Button" parent="VBox/PasswordSection/ActionRow"]
+layout_mode = 2
+text = "Xác Nhận"
+custom_minimum_size = Vector2(154, 44)
+
+[node name="ErrorLabel" type="Label" parent="VBox/PasswordSection"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+modulate = Color(1, 0.4, 0.4, 1)
+autowrap_mode = 3
+custom_minimum_size = Vector2(320, 32)
+
+[connection signal="pressed" from="VBox/LanguageSection/LangVIButton" to="." method="_on_lang_vi_pressed"]
+[connection signal="pressed" from="VBox/LanguageSection/LangENButton" to="." method="_on_lang_en_pressed"]
+[connection signal="pressed" from="VBox/RoleSection/TeacherButton" to="." method="_on_teacher_pressed"]
+[connection signal="pressed" from="VBox/RoleSection/StudentButton" to="." method="_on_student_pressed"]
+[connection signal="pressed" from="VBox/PasswordSection/ActionRow/BackButton" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="VBox/PasswordSection/ActionRow/ConfirmButton" to="." method="_on_confirm_pressed"]
+[connection signal="text_submitted" from="VBox/PasswordSection/PasswordInput" to="." method="_on_password_submitted"]
+[connection signal="text_submitted" from="VBox/PasswordSection/ConfirmPasswordInput" to="." method="_on_password_submitted"]
