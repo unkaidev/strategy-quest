@@ -29,23 +29,12 @@ const REGION_DISPLAY_NAMES: Dictionary = {
 ## Ordered assignment: rank 0 (highest roll) → Region A, rank 1 → B, rank 2 → C.
 const _REGION_BY_RANK: Array[Region] = [Region.A, Region.B, Region.C]
 
-## Max players per team — determines how many tent slots to generate per camp.
-const MAX_PLAYERS_PER_TEAM: int = 3
-
 ## Safe bounding box for random camp anchor per region.
 ## All positions guaranteed ≥2 Manhattan tiles from any MapManager.LOCATIONS entry.
 const REGION_BOUNDS: Dictionary = {
 	Region.A: { "min_x": 0, "max_x": 2, "min_y": 2, "max_y": 4 },
 	Region.B: { "min_x": 9, "max_x": 11, "min_y": 2, "max_y": 4 },
 	Region.C: { "min_x": 4, "max_x": 8, "min_y": 9, "max_y": 10 },
-}
-
-## L-shape offsets from camp anchor per region — keeps 3 tents adjacent on the grid.
-## Region A (NW): right + down. Region B (NE): left + down. Region C (S): row.
-const REGION_TENT_OFFSETS: Dictionary = {
-	Region.A: [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)],
-	Region.B: [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, 1)],
-	Region.C: [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0)],
 }
 
 # ---------------------------------------------------------------------------
@@ -66,7 +55,7 @@ var spawn_assignments: Dictionary = {}
 ## int(TeamID) → int (1–6 dice roll). Populated after initialize(); used for display.
 var dice_rolls: Dictionary = {}
 
-## int(TeamID) → Array[String] of loc_ids (MAX_PLAYERS_PER_TEAM slots). Set by initialize().
+## int(TeamID) → Array[String] with one shared loc_id. All players on the same team spawn here.
 var _team_tent_ids: Dictionary = {}
 
 # ---------------------------------------------------------------------------
@@ -140,15 +129,15 @@ func get_region_display_name(team_id: GameState.TeamID) -> String:
 	return REGION_DISPLAY_NAMES.get(region_int as Region, "")
 
 
-## Returns the location_id of player's individual tent slot within their team's camp.
-## player_slot is the player's index within their team (0, 1, or 2).
-## Returns "" if team has no assignment or slot is out of range.
+## Returns the shared tent location_id for the given team.
+## player_slot is ignored — all 3 players on a team share the same tent (slot 0).
+## Returns "" if team has no assignment yet.
 ## Usage: var loc := SpawnPlacement.get_player_spawn_location_id(GameState.TeamID.RED, 0)
-func get_player_spawn_location_id(team_id: GameState.TeamID, player_slot: int) -> String:
+func get_player_spawn_location_id(team_id: GameState.TeamID, _player_slot: int) -> String:
 	var slots: Array = _team_tent_ids.get(int(team_id), []) as Array
-	if player_slot >= slots.size():
+	if slots.is_empty():
 		return ""
-	return slots[player_slot] as String
+	return slots[0] as String
 
 
 ## Clears all state. Called by server at match end before next match.
@@ -162,61 +151,49 @@ func reset() -> void:
 # Private — tent generation
 # ---------------------------------------------------------------------------
 
-## Generate MAX_PLAYERS_PER_TEAM tent positions randomly within the region's bounding box.
-## Writes loc_id → data entries into out_tent_data. Falls back to anchor (min_x, min_y) if
+## Generate one shared tent position randomly within the region's bounding box.
+## All 3 players on the team spawn at this single location.
+## Writes one loc_id → data entry into out_tent_data. Falls back to (min_x, min_y) if
 ## all 10 random attempts fail validation.
 func _generate_tent_data(
 		team_id: GameState.TeamID, region: Region, out_tent_data: Dictionary) -> void:
-	var bounds: Dictionary  = REGION_BOUNDS[region] as Dictionary
-	var offsets: Array      = REGION_TENT_OFFSETS[region] as Array
-	var team_key: String    = _team_color_key(team_id)
+	var bounds: Dictionary = REGION_BOUNDS[region] as Dictionary
+	var team_key: String   = _team_color_key(team_id)
 	var min_x: int = bounds["min_x"] as int
 	var max_x: int = bounds["max_x"] as int
 	var min_y: int = bounds["min_y"] as int
 	var max_y: int = bounds["max_y"] as int
+	var loc_id: String = "tent_%s_0" % team_key
 
+	var no_placed: Array[Vector2i] = []
 	for _retry: int in range(10):
 		var ax: int = randi_range(min_x, max_x)
 		var ay: int = randi_range(min_y, max_y)
-		var positions: Array[Vector2i] = []
-		var valid := true
-		for raw_offset: Variant in offsets:
-			var offset := raw_offset as Vector2i
-			var pos    := Vector2i(ax + offset.x, ay + offset.y)
-			if not _is_valid_tent_pos(pos, positions):
-				valid = false
-				break
-			positions.append(pos)
-		if not valid:
+		var pos    := Vector2i(ax, ay)
+		if not _is_valid_tent_pos(pos, no_placed):
 			continue
-		for i: int in range(positions.size()):
-			var pos: Vector2i = positions[i]
-			var loc_id: String = "tent_%s_%d" % [team_key, i]
-			out_tent_data[loc_id] = {
-				"type":         int(MapManager.LocationType.SPAWN_TENT),
-				"grid_x":       pos.x,
-				"grid_y":       pos.y,
-				"terrain":      int(MapManager.TerrainType.PLAIN),
-				"display_name": _tent_display_name(team_id, i),
-				"team_id":      int(team_id),
-				"camp_index":   i,
-			}
-		return
-
-	# Fallback: use anchor at region minimum corner
-	push_warning("[SpawnPlacement] Tent generation failed for team %d after 10 retries" % int(team_id))
-	for i: int in range(MAX_PLAYERS_PER_TEAM):
-		var offset := (offsets[i] as Vector2i)
-		var loc_id: String = "tent_%s_%d" % [team_key, i]
 		out_tent_data[loc_id] = {
 			"type":         int(MapManager.LocationType.SPAWN_TENT),
-			"grid_x":       min_x + offset.x,
-			"grid_y":       min_y + offset.y,
+			"grid_x":       pos.x,
+			"grid_y":       pos.y,
 			"terrain":      int(MapManager.TerrainType.PLAIN),
-			"display_name": _tent_display_name(team_id, i),
+			"display_name": _tent_display_name(team_id),
 			"team_id":      int(team_id),
-			"camp_index":   i,
+			"camp_index":   0,
 		}
+		return
+
+	# Fallback: anchor at region minimum corner
+	push_warning("[SpawnPlacement] Tent generation failed for team %d after 10 retries" % int(team_id))
+	out_tent_data[loc_id] = {
+		"type":         int(MapManager.LocationType.SPAWN_TENT),
+		"grid_x":       min_x,
+		"grid_y":       min_y,
+		"terrain":      int(MapManager.TerrainType.PLAIN),
+		"display_name": _tent_display_name(team_id),
+		"team_id":      int(team_id),
+		"camp_index":   0,
+	}
 
 
 ## Returns true if pos is within grid bounds, ≥2 tiles from all named LOCATIONS,
@@ -243,14 +220,14 @@ func _team_color_key(team_id: GameState.TeamID) -> String:
 		_:                       return "none"
 
 
-func _tent_display_name(team_id: GameState.TeamID, index: int) -> String:
+func _tent_display_name(team_id: GameState.TeamID) -> String:
 	var team_name: String
 	match team_id:
 		GameState.TeamID.RED:    team_name = "Đỏ"
 		GameState.TeamID.BLUE:   team_name = "Xanh"
 		GameState.TeamID.YELLOW: team_name = "Vàng"
 		_:                       team_name = "?"
-	return "Lều %s %d" % [team_name, index + 1]
+	return "Lều %s" % team_name
 
 
 # ---------------------------------------------------------------------------
@@ -265,10 +242,7 @@ func rpc_apply_placement(rolls: Dictionary, assignments: Dictionary, tent_data: 
 	for loc_id: String in tent_data:
 		var data: Dictionary = tent_data[loc_id] as Dictionary
 		var team_key: int = data.get("team_id", 0) as int
-		var camp_idx: int  = data.get("camp_index", 0) as int
-		if not _team_tent_ids.has(team_key):
-			_team_tent_ids[team_key] = ["", "", ""]
-		(_team_tent_ids[team_key] as Array)[camp_idx] = loc_id
+		_team_tent_ids[team_key] = [loc_id]
 		# Populate MapManager on every peer (already inside call_local RPC — no extra RPC needed).
 		MapManager.dynamic_locations[loc_id] = data
 		MapManager.dynamic_location_registered.emit(loc_id, data)

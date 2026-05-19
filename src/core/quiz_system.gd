@@ -144,6 +144,19 @@ func is_player_in_quiz(session_id: String) -> bool:
 	return false
 
 
+## Returns true if no player on the team has an active quiz session.
+## Use this to gate purchase requests — all 3 players must be idle.
+##
+## Example:
+##   if not QuizSystem.is_team_idle(team_id): reject_purchase()
+func is_team_idle(team_id: GameState.TeamID) -> bool:
+	for quiz_id: String in _active:
+		var info: Dictionary = _active[quiz_id] as Dictionary
+		if info.get("team_id", GameState.TeamID.NONE) as GameState.TeamID == team_id:
+			return false
+	return true
+
+
 ## Huỷ tất cả quiz đang chạy (khi match kết thúc hoặc host pause).
 func cancel_all() -> void:
 	if not multiplayer.is_server():

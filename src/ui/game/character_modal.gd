@@ -172,6 +172,7 @@ func open(
 	if _state == State.OPEN or _state == State.LOADING or _state == State.CLOSING:
 		return
 
+	move_to_front()
 	_state = State.LOADING
 	_current_player_id = player_id
 	_focus_before_open = get_viewport().gui_get_focus_owner()

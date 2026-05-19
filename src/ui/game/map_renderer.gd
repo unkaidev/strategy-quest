@@ -10,16 +10,16 @@ extends Control
 # ---------------------------------------------------------------------------
 
 const LOCATION_POSITIONS: Dictionary = {
-	"castle_gold":     Vector2(0.50, 0.18),
-	"castle_red":      Vector2(0.15, 0.68),
-	"castle_blue":     Vector2(0.85, 0.68),
-	"vault":           Vector2(0.50, 0.42),
-	"resource_wood1":  Vector2(0.27, 0.28),
-	"resource_wood2":  Vector2(0.73, 0.28),
-	"resource_stone1": Vector2(0.35, 0.55),
-	"resource_stone2": Vector2(0.65, 0.55),
-	"resource_iron1":  Vector2(0.27, 0.65),
-	"resource_iron2":  Vector2(0.73, 0.65),
+	"castle_gold":     Vector2(0.50, 0.13),
+	"castle_red":      Vector2(0.10, 0.82),
+	"castle_blue":     Vector2(0.90, 0.82),
+	"vault":           Vector2(0.50, 0.52),
+	"resource_wood1":  Vector2(0.40, 0.30),
+	"resource_wood2":  Vector2(0.60, 0.30),
+	"resource_stone1": Vector2(0.20, 0.69),
+	"resource_stone2": Vector2(0.80, 0.69),
+	"resource_iron1":  Vector2(0.30, 0.69),
+	"resource_iron2":  Vector2(0.70, 0.69),
 }
 
 const LOCATION_ICONS: Dictionary = {
@@ -53,8 +53,8 @@ const _TERRAIN_LABELS: Dictionary = {
 
 ## UI button text — keyed by SettingsManager.current_language.
 const _UI_TEXTS: Dictionary = {
-	"VI": {"move_btn": "Đến đây"},
-	"EN": {"move_btn": "Go Here"},
+	"VI": {"move_btn": "Đến đây", "tent_self": "Lều của bạn"},
+	"EN": {"move_btn": "Go Here", "tent_self": "Yours"},
 }
 
 ## Token colors — keyed by WeaponDefense.TokenType int value.
@@ -68,10 +68,12 @@ const TOKEN_LABELS: Dictionary = { 1: "MG", 2: "CR", 3: "BQ" }
 
 ## Fixed marker size — consistent across all resolutions.
 const MARKER_SIZE: Vector2 = Vector2(72.0, 72.0)
-## Tent markers are smaller to visually subordinate them to strategic locations.
-const TENT_MARKER_SIZE: Vector2 = Vector2(56.0, 56.0)
-## Team color background alpha for tent panels.
-const TENT_BG_ALPHA: float = 0.7
+## Shared tent marker — same width as MARKER_SIZE; subordinated via lower bg alpha.
+const TENT_MARKER_SIZE: Vector2 = Vector2(72.0, 72.0)
+## Player's own tent is taller to accommodate the extra "Lều của bạn" label row.
+const PLAYER_TENT_MARKER_SIZE: Vector2 = Vector2(72.0, 88.0)
+## Team color background alpha for opponent tent panels (lower = visually subordinate).
+const TENT_BG_ALPHA: float = 0.55
 ## Width and alpha of the line connecting tents within a team camp.
 const CAMP_LINE_WIDTH: float = 1.2
 const CAMP_LINE_ALPHA: float = 0.4
@@ -118,6 +120,10 @@ var _token_badges: Dictionary = {}
 var _tent_positions: Dictionary = {}
 ## int(TeamID) → Array[String] of tent loc_ids — used for drawing camp connection lines.
 var _tent_ids_by_team: Dictionary = {}
+## loc_id → Label — "Của bạn" label added only for the local player's own tent.
+var _player_tent_self_lbls: Dictionary = {}
+## loc_id of the local player's own tent — used by _reposition_markers for taller size.
+var _player_tent_loc_id: String = ""
 
 ## loc_id that is currently hovered by mouse (empty = none).
 var _hovered_location_id: String = ""
@@ -188,15 +194,15 @@ func _draw_terrain(w: float, h: float) -> void:
 	draw_rect(Rect2(0.0, 0.0, w, h), Color(0.28, 0.52, 0.18))
 	_draw_grass_texture(w, h)
 	_draw_water_band(w, h, labels.get("water", "Water") as String)
-	_draw_forest_zone(Vector2(w * 0.27, h * 0.28), w * 0.14, w, h,
+	_draw_forest_zone(Vector2(w * 0.40, h * 0.30), w * 0.14, w, h,
 		labels.get("forest", "Forest") as String)
-	_draw_forest_zone(Vector2(w * 0.73, h * 0.28), w * 0.14, w, h,
+	_draw_forest_zone(Vector2(w * 0.60, h * 0.30), w * 0.14, w, h,
 		labels.get("forest", "Forest") as String)
-	_draw_mountain_zone(Vector2(w * 0.35, h * 0.55), w * 0.11, w, h,
+	_draw_mountain_zone(Vector2(w * 0.20, h * 0.69), w * 0.11, w, h,
 		labels.get("mountain", "Mountain") as String)
-	_draw_mountain_zone(Vector2(w * 0.65, h * 0.55), w * 0.11, w, h,
+	_draw_mountain_zone(Vector2(w * 0.80, h * 0.69), w * 0.11, w, h,
 		labels.get("mountain", "Mountain") as String)
-	_draw_terrain_label(labels.get("plain", "Plain") as String, Vector2(w * 0.50, h * 0.44), w)
+	_draw_terrain_label(labels.get("plain", "Plain") as String, Vector2(w * 0.50, h * 0.40), w)
 	_draw_hover_glow(w, h)
 	_draw_map_border(w, h)
 
@@ -217,17 +223,29 @@ func _draw_terrain_label(text: String, pos: Vector2, w: float) -> void:
 
 
 ## Roads — 3-pass: ambient glow → dark outline → fill.
+## Castle roads connect each spawn to its nearby resources.
+## Vault roads connect all resource sites to the central vault.
 func _draw_connections(w: float, h: float) -> void:
 	var road_fill  := Color(0.60, 0.48, 0.32, 0.72)
 	var vault_fill := Color(1.00, 0.88, 0.25, 0.65)
 
-	_draw_road("castle_gold", "castle_red",  road_fill,  3.5, w, h)
-	_draw_road("castle_gold", "castle_blue", road_fill,  3.5, w, h)
-	_draw_road("castle_red",  "castle_blue", road_fill,  3.5, w, h)
+	# Castle → nearby resource roads
+	_draw_road("castle_gold",    "resource_wood1",  road_fill, 3.5, w, h)
+	_draw_road("castle_gold",    "resource_wood2",  road_fill, 3.5, w, h)
+	_draw_road("castle_red",     "resource_iron1",  road_fill, 3.5, w, h)
+	_draw_road("castle_red",     "resource_stone1", road_fill, 3.5, w, h)
+	_draw_road("castle_blue",    "resource_iron2",  road_fill, 3.5, w, h)
+	_draw_road("castle_blue",    "resource_stone2", road_fill, 3.5, w, h)
 
-	_draw_road("vault", "castle_gold", vault_fill, 3.0, w, h)
-	_draw_road("vault", "castle_red",  vault_fill, 3.0, w, h)
-	_draw_road("vault", "castle_blue", vault_fill, 3.0, w, h)
+	# Cross-connections between adjacent resources on the same flank
+	_draw_road("resource_stone1", "resource_iron1", road_fill, 2.5, w, h)
+	_draw_road("resource_stone2", "resource_iron2", road_fill, 2.5, w, h)
+
+	# Resource → vault roads (golden highlight)
+	_draw_road("resource_wood1",  "vault", vault_fill, 3.0, w, h)
+	_draw_road("resource_wood2",  "vault", vault_fill, 3.0, w, h)
+	_draw_road("resource_iron1",  "vault", vault_fill, 3.0, w, h)
+	_draw_road("resource_iron2",  "vault", vault_fill, 3.0, w, h)
 
 
 ## 3-pass road: wide transparent glow, dark outline, fill.
@@ -288,35 +306,36 @@ func _draw_grass_texture(w: float, h: float) -> void:
 			var jy   := float(idx * 13 % 11 - 5) / 5.0 * (h / 6.0) * 0.55
 			var x    := (float(col) + 0.5) / 8.0 * w + jx
 			var y    := (float(row) + 0.5) / 6.0 * h + jy
-			if y > h * 0.70:
+			if y > h * 0.87:
 				continue
-			if Vector2(x - w * 0.27, y - h * 0.28).length() < w * 0.16:
+			if Vector2(x - w * 0.40, y - h * 0.30).length() < w * 0.16:
 				continue
-			if Vector2(x - w * 0.73, y - h * 0.28).length() < w * 0.16:
+			if Vector2(x - w * 0.60, y - h * 0.30).length() < w * 0.16:
 				continue
-			if Vector2(x - w * 0.35, y - h * 0.55).length() < w * 0.13:
+			if Vector2(x - w * 0.20, y - h * 0.69).length() < w * 0.13:
 				continue
-			if Vector2(x - w * 0.65, y - h * 0.55).length() < w * 0.13:
+			if Vector2(x - w * 0.80, y - h * 0.69).length() < w * 0.13:
 				continue
 			draw_circle(Vector2(x, y), dot_r, Color(0.16, 0.40, 0.09, 0.20))
 
 
 ## Animated water band — base fill + shimmer wave lines driven by _water_time.
+## Band starts at y=0.88 so castles at y=0.82 remain in the green land zone.
 func _draw_water_band(w: float, h: float, label: String) -> void:
-	draw_rect(Rect2(0.0, h * 0.72, w, h * 0.28), Color(0.14, 0.40, 0.74, 0.93))
-	draw_rect(Rect2(0.0, h * 0.72, w, h * 0.008), Color(0.72, 0.88, 1.00, 0.42))
-	for i in range(4):
-		var y_base := h * (0.755 + float(i) * 0.056)
+	draw_rect(Rect2(0.0, h * 0.88, w, h * 0.12), Color(0.14, 0.40, 0.74, 0.93))
+	draw_rect(Rect2(0.0, h * 0.88, w, h * 0.008), Color(0.72, 0.88, 1.00, 0.42))
+	for i in range(3):
+		var y_base := h * (0.900 + float(i) * 0.025)
 		for s in range(20):
 			var t0  := float(s) / 20.0
 			var t1  := float(s + 1) / 20.0
 			var px0 := t0 * w
 			var px1 := t1 * w
-			var py0 := y_base + sin(_water_time + t0 * TAU * 1.5 + float(i) * 0.9) * (h * 0.010)
-			var py1 := y_base + sin(_water_time + t1 * TAU * 1.5 + float(i) * 0.9) * (h * 0.010)
+			var py0 := y_base + sin(_water_time + t0 * TAU * 1.5 + float(i) * 0.9) * (h * 0.008)
+			var py1 := y_base + sin(_water_time + t1 * TAU * 1.5 + float(i) * 0.9) * (h * 0.008)
 			draw_line(Vector2(px0, py0), Vector2(px1, py1),
-				Color(0.48, 0.72, 0.96, 0.30 - float(i) * 0.055), 1.2, true)
-	_draw_terrain_label(label, Vector2(w * 0.50, h * 0.84), w)
+				Color(0.48, 0.72, 0.96, 0.30 - float(i) * 0.08), 1.2, true)
+	_draw_terrain_label(label, Vector2(w * 0.50, h * 0.94), w)
 
 
 ## Forest zone — 3-pass circle with layered tree-canopy dots.
@@ -436,6 +455,7 @@ func _build_markers() -> void:
 		var name_lbl := Label.new()
 		name_lbl.text = display_name
 		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.tooltip_text = display_name
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_lbl.add_theme_font_size_override("font_size", 9)
@@ -636,7 +656,7 @@ func _reposition_markers() -> void:
 			marker_size = MARKER_SIZE
 		elif _tent_positions.has(loc_id):
 			norm_pos    = _tent_positions[loc_id] as Vector2
-			marker_size = TENT_MARKER_SIZE
+			marker_size = PLAYER_TENT_MARKER_SIZE if loc_id == _player_tent_loc_id else TENT_MARKER_SIZE
 		else:
 			continue
 		var centre := Vector2(norm_pos.x * w, norm_pos.y * h)
@@ -844,6 +864,10 @@ func _apply_text_preset() -> void:
 		var name_base: int = name_lbl.get_meta("base_font_size", 9) as int
 		icon_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(icon_base))
 		name_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(name_base))
+	for loc_id: String in _player_tent_self_lbls:
+		var self_lbl := _player_tent_self_lbls[loc_id] as Label
+		var base: int = self_lbl.get_meta("base_font_size", 8) as int
+		self_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(base))
 
 # ---------------------------------------------------------------------------
 # Accessibility — keyboard / gamepad focus order
@@ -889,10 +913,13 @@ func _wire_focus_order() -> void:
 # Tent markers — built dynamically from MapManager.dynamic_location_registered
 # ---------------------------------------------------------------------------
 
-## Convert grid coordinates (0–11) to normalized visual position (0.0–1.0).
-## Formula derived from cross-referencing LOCATION_POSITIONS with LOCATIONS grid coords.
+## Convert grid coordinates (0–20) to normalized visual position (0.0–1.0).
+## Matches LOCATION_POSITIONS: x = gx/20, y = gy/20 × 0.85 + 0.05 (compresses vertically
+## so castles at gy=18 land at ≈0.82, leaving room for the water band below).
 func _grid_to_visual(gx: int, gy: int) -> Vector2:
-	return Vector2(gx * 0.0875 - 0.025, gy * 0.0714 + 0.037)
+	var x := float(gx) / 20.0
+	var y := float(gy) / 20.0 * 0.85 + 0.05
+	return Vector2(clampf(x, 0.02, 0.98), clampf(y, 0.02, 0.98))
 
 
 ## Build one tent marker for a dynamic spawn location and add it to the map.
@@ -927,11 +954,11 @@ func _build_tent_marker(loc_id: String, data: Dictionary) -> void:
 	style.border_width_right  = 1
 	style.border_width_top    = 1
 	style.border_width_bottom = 1
-	style.border_color = Color(team_color.r * 0.7, team_color.g * 0.7, team_color.b * 0.7, 0.9)
-	style.corner_radius_top_left     = 4
-	style.corner_radius_top_right    = 4
-	style.corner_radius_bottom_left  = 4
-	style.corner_radius_bottom_right = 4
+	style.border_color = Color(team_color.r * 0.65, team_color.g * 0.65, team_color.b * 0.65, 0.85)
+	style.corner_radius_top_left     = 6
+	style.corner_radius_top_right    = 6
+	style.corner_radius_bottom_left  = 6
+	style.corner_radius_bottom_right = 6
 	panel.add_theme_stylebox_override("panel", style)
 
 	var vbox := VBoxContainer.new()
@@ -950,6 +977,7 @@ func _build_tent_marker(loc_id: String, data: Dictionary) -> void:
 	var name_lbl := Label.new()
 	name_lbl.text = display_name
 	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.tooltip_text = display_name
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(8))
@@ -959,9 +987,11 @@ func _build_tent_marker(loc_id: String, data: Dictionary) -> void:
 	var btn := Button.new()
 	var _lang_t: String = SettingsManager.current_language
 	btn.text = ((_UI_TEXTS.get(_lang_t, _UI_TEXTS["EN"]) as Dictionary).get("move_btn", "Go Here") as String)
-	btn.custom_minimum_size = Vector2(40.0, 18.0)
+	btn.custom_minimum_size = Vector2(48.0, 18.0)
 	btn.disabled = _all_disabled
 	btn.pressed.connect(_on_marker_pressed.bind(loc_id))
+	btn.mouse_entered.connect(_on_marker_hovered.bind(loc_id))
+	btn.mouse_exited.connect(_on_marker_hover_exited.bind(loc_id))
 	vbox.add_child(btn)
 
 	var badges_row := HBoxContainer.new()
@@ -992,8 +1022,42 @@ func _clear_tent_markers() -> void:
 		_player_badge_nodes.erase(loc_id)
 		_icon_labels.erase(loc_id)
 		_name_labels.erase(loc_id)
+		_player_tent_self_lbls.erase(loc_id)
 		_tent_positions.erase(loc_id)
 	_tent_ids_by_team.clear()
+	_player_tent_loc_id = ""
+
+
+## Mark one tent as the local player's own: applies thicker white border, glow shadow,
+## and adds a localized "Của bạn" / "Yours" label below the tent name.
+## Call this from game_map after SpawnPlacement.placement_complete fires.
+func mark_player_tent(loc_id: String) -> void:
+	if not _markers.has(loc_id):
+		return
+	if _player_tent_self_lbls.has(loc_id):
+		return
+	var panel := _markers[loc_id] as PanelContainer
+	var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	style.border_width_left   = 3
+	style.border_width_right  = 3
+	style.border_width_top    = 3
+	style.border_width_bottom = 3
+	style.border_color        = Color(1.0, 1.0, 1.0, 0.95)
+	style.bg_color            = Color(style.bg_color.r, style.bg_color.g, style.bg_color.b, 0.80)
+	var lang := SettingsManager.current_language
+	var self_text: String = ((_UI_TEXTS.get(lang, _UI_TEXTS["EN"]) as Dictionary).get("tent_self", "Yours") as String)
+	var self_lbl := Label.new()
+	self_lbl.text = self_text
+	self_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	self_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
+	self_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(8))
+	self_lbl.set_meta("base_font_size", 8)
+	var vbox := panel.get_child(0) as VBoxContainer
+	vbox.add_child(self_lbl)
+	vbox.move_child(self_lbl, 2)
+	_player_tent_self_lbls[loc_id] = self_lbl
+	_player_tent_loc_id = loc_id
+	_reposition_markers()
 
 
 ## Draw lines connecting the 3 tents within each team's camp.
@@ -1008,9 +1072,9 @@ func _draw_camp_connections(w: float, h: float) -> void:
 		var team_color: Color = SettingsManager.get_team_color(team_key as GameState.TeamID)
 		var line_color := Color(team_color.r, team_color.g, team_color.b, CAMP_LINE_ALPHA)
 		var count := ids.size()
-		for i: int in range(count):
+		for i: int in range(count - 1):
 			var id_a: String = ids[i]
-			var id_b: String = ids[(i + 1) % count]
+			var id_b: String = ids[i + 1]
 			if not (_tent_positions.has(id_a) and _tent_positions.has(id_b)):
 				continue
 			var pa: Vector2 = (_tent_positions[id_a] as Vector2) * Vector2(w, h)

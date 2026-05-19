@@ -17,8 +17,8 @@ const _BASE_FONT: Dictionary = {
 	"team_label":   11,
 	"energy_lbl":   11,
 	"gold":         12,
-	"resources":    11,
-	"weapon":       11,
+	"resources":    12,
+	"weapon":       12,
 	"defense":      11,
 	"separator":    10,
 }
@@ -221,14 +221,14 @@ func _build_team_slot(team_id: GameState.TeamID, parent: HBoxContainer) -> _Team
 		var ep_row := HBoxContainer.new()
 		ep_row.add_theme_constant_override("separation", 4)
 		var energy_lbl := Label.new()
-		energy_lbl.text = t["energy_fmt"] % [MovementSystem.ENERGY_MAX, MovementSystem.ENERGY_MAX]
+		energy_lbl.text = t["energy_fmt"] % [MovementSystem.ENERGY_PER_TURN, MovementSystem.ENERGY_PER_TURN]
 		energy_lbl.add_theme_color_override("font_color", Color(0.85, 0.95, 0.90, 1.0))
 		energy_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(_BASE_FONT["energy_lbl"]))
 		ep_row.add_child(energy_lbl)
 		slot.energy_lbl = energy_lbl
 		var energy_bar := ProgressBar.new()
-		energy_bar.max_value = MovementSystem.ENERGY_MAX
-		energy_bar.value = MovementSystem.ENERGY_MAX
+		energy_bar.max_value = MovementSystem.ENERGY_PER_TURN
+		energy_bar.value = MovementSystem.ENERGY_PER_TURN
 		energy_bar.show_percentage = false
 		energy_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		energy_bar.custom_minimum_size = Vector2(0.0, 8.0)
@@ -434,7 +434,7 @@ func _refresh_energy(slot: _TeamSlot) -> void:
 	var lang := SettingsManager.current_language
 	var t: Dictionary = _TEXTS.get(lang, _TEXTS["VI"]) as Dictionary
 	var energy: float = MovementSystem.get_energy(GameState.my_session_id)
-	var max_ep: int   = MovementSystem.ENERGY_MAX
+	var max_ep: int   = MovementSystem.ENERGY_PER_TURN
 	slot.energy_lbl.text  = t["energy_fmt"] % [int(energy), max_ep]
 	slot.energy_bar.value = energy
 	var is_warning: bool = energy <= float(MovementSystem.ENERGY_WARNING_THRESHOLD)

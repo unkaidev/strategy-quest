@@ -42,6 +42,8 @@ const _TEXTS := {
 		"rejected_not_playing": "⚠ Trận chưa bắt đầu",
 		"rejected_no_team":     "⚠ Chưa chọn team",
 		"rejected_invalid":     "⚠ Địa điểm không hợp lệ",
+		"rejected_no_path":     "⚠ Không đến được vị trí này",
+		"rejected_no_energy":   "⚠ Không đủ năng lượng",
 		"locations_title":    "Chọn địa điểm:",
 		"section_castles":    "🏰 Lâu Đài",
 		"section_resources":  "📦 Tài Nguyên",
@@ -55,6 +57,10 @@ const _TEXTS := {
 		"attack_vetoed_fmt": "🚫 Team %s hủy tấn công %s",
 		"purchase_ok_fmt":   "🛒 Team %s mua %s thành công",
 		"purchase_no_fmt":   "🚫 Team %s mua %s bị từ chối",
+		"spawn_title":       "XÁC ĐỊNH VỊ TRÍ XUẤT PHÁT",
+		"spawn_dismiss":     "Bắt đầu ngay",
+		"spawn_countdown":   "Tự động đóng sau %d giây...",
+		"spawn_my_team":     "Bạn là: %s — %s",
 	},
 	"EN": {
 		"match_name":         "StrategyQuest",
@@ -77,6 +83,8 @@ const _TEXTS := {
 		"rejected_not_playing": "⚠ Match not started",
 		"rejected_no_team":     "⚠ Not on a team",
 		"rejected_invalid":     "⚠ Invalid location",
+		"rejected_no_path":     "⚠ Cannot reach this location",
+		"rejected_no_energy":   "⚠ Not enough energy",
 		"locations_title":    "Select location:",
 		"section_castles":    "🏰 Castles",
 		"section_resources":  "📦 Resources",
@@ -90,6 +98,10 @@ const _TEXTS := {
 		"attack_vetoed_fmt": "🚫 Team %s cancelled attack on %s",
 		"purchase_ok_fmt":   "🛒 Team %s bought %s",
 		"purchase_no_fmt":   "🚫 Team %s purchase rejected: %s",
+		"spawn_title":       "SPAWN POSITIONS ASSIGNED",
+		"spawn_dismiss":     "Start Now",
+		"spawn_countdown":   "Auto-closing in %d s...",
+		"spawn_my_team":     "You are: %s — %s",
 	},
 }
 
@@ -162,6 +174,12 @@ var _rejection_toast: MoveRejectionToast = null
 ## PathCostTooltip — hover tooltip hiển thị chi phí EP khi hover location.
 ## Anchored to GameMap root để follow chuột qua toàn viewport.
 var _path_cost_tooltip: PathCostTooltip = null
+## PlacementAnnouncementOverlay — shown once after spawn placement resolves.
+var _placement_overlay: Control = null
+## Countdown label inside the overlay — updated each second by the timer.
+var _placement_countdown_lbl: Label = null
+## Seconds remaining until the overlay auto-dismisses.
+var _placement_secs_left: int = 5
 
 # ---------------------------------------------------------------------------
 # Lifecycle
@@ -250,6 +268,7 @@ func _ready() -> void:
 	_init_resource_hud()
 	_init_rejection_toast()
 	_init_path_cost_tooltip()
+	_init_placement_overlay()
 
 
 func _exit_tree() -> void:
@@ -277,6 +296,8 @@ func _exit_tree() -> void:
 		InputSystem.action_rejected.disconnect(_on_action_rejected)
 	if MovementSystem.position_updated.is_connected(_on_position_updated):
 		MovementSystem.position_updated.disconnect(_on_position_updated)
+	if SpawnPlacement.placement_complete.is_connected(_on_placement_complete):
+		SpawnPlacement.placement_complete.disconnect(_on_placement_complete)
 	if _map_renderer != null:
 		if _map_renderer.location_hovered.is_connected(_on_location_hovered):
 			_map_renderer.location_hovered.disconnect(_on_location_hovered)
@@ -832,8 +853,14 @@ func _init_map_renderer() -> void:
 	_map_renderer.location_pressed.connect(_on_location_button_pressed)
 	_map_renderer.location_hovered.connect(_on_location_hovered)
 	_map_renderer.location_hover_cleared.connect(_on_location_hover_cleared)
+	SpawnPlacement.placement_complete.connect(_on_placement_complete)
+	var modal := CharacterModal.new()
+	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modal.add_to_group("character_modal")
+	add_child(modal)
 	_avatar_hud = PlayerAvatarHUD.new()
 	_map_area.add_child(_avatar_hud)
+	_avatar_hud.set_modal_ref(modal)
 
 
 func _set_location_buttons_disabled(is_disabled: bool) -> void:
@@ -874,6 +901,19 @@ func _on_location_hover_cleared() -> void:
 	if _path_cost_tooltip != null:
 		_path_cost_tooltip.hide_tooltip()
 
+
+## After spawn placement, mark the shared team tent and show the announcement overlay.
+## All 3 players on a team share the same tent (slot 0).
+func _on_placement_complete(_assignments: Dictionary) -> void:
+	if _map_renderer != null:
+		var my_data: Dictionary = GameState.players.get(GameState.my_session_id, {}) as Dictionary
+		var my_team := my_data.get("team_id", GameState.TeamID.NONE) as GameState.TeamID
+		if my_team != GameState.TeamID.NONE:
+			var tent_loc_id := SpawnPlacement.get_player_spawn_location_id(my_team, 0)
+			if not tent_loc_id.is_empty():
+				_map_renderer.mark_player_tent(tent_loc_id)
+	_show_placement_overlay()
+
 # ---------------------------------------------------------------------------
 # InputSystem callbacks
 # ---------------------------------------------------------------------------
@@ -903,10 +943,12 @@ func _on_action_rejected(reason: String) -> void:
 	var t: Dictionary = _TEXTS.get(lang, _TEXTS["VI"]) as Dictionary
 	var msg: String
 	match reason:
-		"match_not_playing": msg = t["rejected_not_playing"] as String
-		"not_on_team":       msg = t["rejected_no_team"] as String
-		"invalid_location":  msg = t["rejected_invalid"] as String
-		_:                   msg = "⚠ " + reason
+		"match_not_playing":   msg = t["rejected_not_playing"] as String
+		"not_on_team":         msg = t["rejected_no_team"] as String
+		"invalid_location":    msg = t["rejected_invalid"] as String
+		"no_path":             msg = t["rejected_no_path"] as String
+		"insufficient_energy": msg = t["rejected_no_energy"] as String
+		_:                     msg = "⚠ " + reason
 	_push_event(msg)
 	# Show toast only for movement rejections (energy / no-path). Other reasons are informational.
 	if _rejection_toast != null:
@@ -1086,7 +1128,9 @@ func _init_scoreboard_panel() -> void:
 func _init_resource_hud() -> void:
 	_resource_hud = PersonalResourceHUD.new()
 	_resource_hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_resource_hud.offset_top    = -70.0
+	# Host mode shows 3 team slots (5 rows each + margins ≈ 99px); player mode adds energy bar row.
+	var hud_height: float = 110.0 if GameState.host_mode else 95.0
+	_resource_hud.offset_top    = -hud_height
 	_resource_hud.offset_bottom = -8.0
 	_resource_hud.offset_left   = 8.0
 	_resource_hud.offset_right  = -8.0
@@ -1105,3 +1149,252 @@ func _init_rejection_toast() -> void:
 func _init_path_cost_tooltip() -> void:
 	_path_cost_tooltip = PathCostTooltip.new()
 	add_child(_path_cost_tooltip)
+
+# ---------------------------------------------------------------------------
+# Placement Announcement Overlay — shown once per match after spawn placement
+# ---------------------------------------------------------------------------
+
+func _init_placement_overlay() -> void:
+	var overlay := Control.new()
+	overlay.name = "PlacementOverlay"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.visible = false
+	add_child(overlay)
+	_placement_overlay = overlay
+
+
+func _show_placement_overlay() -> void:
+	if _placement_overlay == null:
+		return
+	# Clear content from any previous match
+	for child: Node in _placement_overlay.get_children():
+		child.free()
+	_placement_countdown_lbl = null
+	_placement_secs_left = 5
+
+	var lang := SettingsManager.current_language
+	var t: Dictionary = _TEXTS.get(lang, _TEXTS["VI"]) as Dictionary
+
+	# Dimming layer
+	var dimming := ColorRect.new()
+	dimming.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dimming.color = Color(0.0, 0.0, 0.0, 0.55)
+	_placement_overlay.add_child(dimming)
+
+	# CenterContainer ensures the panel is always centered
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_placement_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(440.0, 0.0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color            = Color(0.08, 0.08, 0.12, 0.96)
+	panel_style.border_color        = Color(0.70, 0.65, 0.25, 0.85)
+	panel_style.border_width_left   = 2
+	panel_style.border_width_right  = 2
+	panel_style.border_width_top    = 2
+	panel_style.border_width_bottom = 2
+	panel_style.corner_radius_top_left     = 6
+	panel_style.corner_radius_top_right    = 6
+	panel_style.corner_radius_bottom_left  = 6
+	panel_style.corner_radius_bottom_right = 6
+	panel.add_theme_stylebox_override("panel", panel_style)
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left",   16)
+	margin.add_theme_constant_override("margin_right",  16)
+	margin.add_theme_constant_override("margin_top",    14)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	margin.add_child(vbox)
+
+	# Title
+	var title := Label.new()
+	title.text = t.get("spawn_title", "SPAWN POSITIONS ASSIGNED") as String
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", SettingsManager.get_font_size(16))
+	title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.60, 1.0))
+	vbox.add_child(title)
+
+	# One row per team
+	var my_data: Dictionary = GameState.players.get(GameState.my_session_id, {}) as Dictionary
+	var my_team := my_data.get("team_id", GameState.TeamID.NONE) as GameState.TeamID
+	for team_id: GameState.TeamID in [GameState.TeamID.RED, GameState.TeamID.BLUE, GameState.TeamID.YELLOW]:
+		vbox.add_child(_build_spawn_row(team_id, my_team))
+
+	# Summary line (hidden if player has no team assignment yet)
+	if my_team != GameState.TeamID.NONE:
+		var my_region := SpawnPlacement.get_region_display_name(my_team)
+		var summary := Label.new()
+		summary.text = (t.get("spawn_my_team", "You are: %s — %s") as String) % \
+			[_team_color_name(my_team), my_region]
+		summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		summary.add_theme_font_size_override("font_size", SettingsManager.get_font_size(13))
+		summary.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
+		vbox.add_child(summary)
+
+	# Dismiss button
+	var dismiss_btn := Button.new()
+	dismiss_btn.text = t.get("spawn_dismiss", "Start Now") as String
+	dismiss_btn.add_theme_font_size_override("font_size", SettingsManager.get_font_size(14))
+	dismiss_btn.pressed.connect(_dismiss_placement_overlay)
+	vbox.add_child(dismiss_btn)
+
+	# Countdown label
+	_placement_countdown_lbl = Label.new()
+	_placement_countdown_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_placement_countdown_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(11))
+	_placement_countdown_lbl.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70, 0.80))
+	_placement_countdown_lbl.text = (t.get("spawn_countdown", "Auto-closing in %d s...") as String) % _placement_secs_left
+	vbox.add_child(_placement_countdown_lbl)
+
+	# Countdown timer
+	var timer := Timer.new()
+	timer.name = "PlacementCountdown"
+	timer.wait_time = 1.0
+	timer.one_shot = false
+	timer.timeout.connect(_on_placement_countdown)
+	_placement_overlay.add_child(timer)
+	timer.start()
+
+	# Fade-in entrance
+	_placement_overlay.modulate.a = 0.0
+	_placement_overlay.visible = true
+	var tween := create_tween()
+	tween.tween_property(_placement_overlay, "modulate:a", 1.0, 0.20) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _build_spawn_row(team_id: GameState.TeamID, my_team: GameState.TeamID) -> Control:
+	var is_my_row := (team_id == my_team)
+	var row := PanelContainer.new()
+	if is_my_row:
+		var tc: Color   = SettingsManager.get_team_color(team_id)
+		var row_style   := StyleBoxFlat.new()
+		row_style.bg_color            = Color(tc.r, tc.g, tc.b, 0.25)
+		row_style.border_color        = Color(tc.r, tc.g, tc.b, 0.70)
+		row_style.border_width_left   = 3
+		row_style.border_width_right  = 0
+		row_style.border_width_top    = 0
+		row_style.border_width_bottom = 0
+		row.add_theme_stylebox_override("panel", row_style)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	row.add_child(hbox)
+
+	# Team colour square
+	var sq := Panel.new()
+	sq.custom_minimum_size = Vector2(10.0, 10.0)
+	var sq_style := StyleBoxFlat.new()
+	sq_style.bg_color            = SettingsManager.get_team_color(team_id)
+	sq_style.border_color        = Color(0.0, 0.0, 0.0, 0.40)
+	sq_style.border_width_left   = 1
+	sq_style.border_width_right  = 1
+	sq_style.border_width_top    = 1
+	sq_style.border_width_bottom = 1
+	sq_style.corner_radius_top_left     = 2
+	sq_style.corner_radius_top_right    = 2
+	sq_style.corner_radius_bottom_left  = 2
+	sq_style.corner_radius_bottom_right = 2
+	sq.add_theme_stylebox_override("panel", sq_style)
+	hbox.add_child(sq)
+
+	# Team name
+	var name_lbl := Label.new()
+	name_lbl.text = "Team " + _team_color_name(team_id)
+	name_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(12))
+	name_lbl.add_theme_color_override("font_color",
+		Color(1.0, 1.0, 1.0, 1.0) if is_my_row else Color(0.85, 0.85, 0.85, 1.0))
+	hbox.add_child(name_lbl)
+
+	# Dice roll badge
+	var dice_val: int = SpawnPlacement.dice_rolls.get(int(team_id), 0) as int
+	var dice_panel := Panel.new()
+	dice_panel.custom_minimum_size = Vector2(28.0, 20.0)
+	var dice_style := StyleBoxFlat.new()
+	dice_style.bg_color            = Color(0.16, 0.16, 0.24, 0.90)
+	dice_style.border_color        = Color(0.60, 0.60, 0.70, 0.80)
+	dice_style.border_width_left   = 1
+	dice_style.border_width_right  = 1
+	dice_style.border_width_top    = 1
+	dice_style.border_width_bottom = 1
+	dice_style.corner_radius_top_left     = 3
+	dice_style.corner_radius_top_right    = 3
+	dice_style.corner_radius_bottom_left  = 3
+	dice_style.corner_radius_bottom_right = 3
+	dice_panel.add_theme_stylebox_override("panel", dice_style)
+	var dice_lbl := Label.new()
+	dice_lbl.text = str(dice_val)
+	dice_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dice_lbl.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
+	dice_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(11))
+	dice_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.90))
+	dice_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dice_panel.add_child(dice_lbl)
+	hbox.add_child(dice_panel)
+
+	# Arrow separator
+	var arrow := Label.new()
+	arrow.text = "→"
+	arrow.add_theme_font_size_override("font_size", SettingsManager.get_font_size(12))
+	arrow.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75, 0.80))
+	hbox.add_child(arrow)
+
+	# Region name (expands to fill remaining width)
+	var region_lbl := Label.new()
+	region_lbl.text = SpawnPlacement.get_region_display_name(team_id)
+	region_lbl.add_theme_font_size_override("font_size", SettingsManager.get_font_size(12))
+	region_lbl.add_theme_color_override("font_color",
+		Color(1.0, 1.0, 1.0, 1.0) if is_my_row else Color(1.0, 1.0, 1.0, 0.90))
+	region_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_child(region_lbl)
+
+	# Star for Region A (best position)
+	if SpawnPlacement.get_spawn_region(team_id) == int(SpawnPlacement.Region.A):
+		var star := Label.new()
+		star.text = "★"
+		star.add_theme_font_size_override("font_size", SettingsManager.get_font_size(12))
+		star.add_theme_color_override("font_color", Color(0.80, 0.65, 0.20, 1.0))
+		hbox.add_child(star)
+
+	return row
+
+
+func _dismiss_placement_overlay() -> void:
+	if _placement_overlay == null or not _placement_overlay.visible:
+		return
+	var timer := _placement_overlay.get_node_or_null("PlacementCountdown") as Timer
+	if timer != null:
+		timer.stop()
+	var tween := create_tween()
+	tween.tween_property(_placement_overlay, "modulate:a", 0.0, 0.15) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(_placement_overlay.hide)
+
+
+func _on_placement_countdown() -> void:
+	_placement_secs_left -= 1
+	if _placement_secs_left <= 0:
+		_dismiss_placement_overlay()
+		return
+	if _placement_countdown_lbl == null or not is_instance_valid(_placement_countdown_lbl):
+		return
+	var lang := SettingsManager.current_language
+	var t: Dictionary = _TEXTS.get(lang, _TEXTS["VI"]) as Dictionary
+	_placement_countdown_lbl.text = (t.get("spawn_countdown", "Auto-closing in %d s...") as String) % _placement_secs_left
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _placement_overlay == null or not _placement_overlay.visible:
+		return
+	if event is InputEventKey or event is InputEventJoypadButton \
+			or event is InputEventMouseButton:
+		_dismiss_placement_overlay()
+		get_viewport().set_input_as_handled()

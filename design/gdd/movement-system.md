@@ -1,144 +1,192 @@
 # Movement System
 
-**Last Updated**: 2026-04-28
-**Status**: TIER 2 | 🔄 In Design
+**Last Updated**: 2026-05-10
+**Status**: TIER 2 | ✅ Implemented
 
 ---
 
 ## 1. Overview
 
-Movement System quản lý vị trí của từng player trên lưới 12×12 và chi phí năng lượng để di chuyển giữa các location. Mỗi player có một **energy pool** (tối đa 12 đơn vị, hồi phục đầy đủ khi bắt đầu mỗi trận). Để di chuyển đến một location, player tốn năng lượng dựa trên **terrain cost** của các ô dọc theo đường đi ngắn nhất (Dijkstra). Nếu không đủ năng lượng, di chuyển bị từ chối. Năng lượng bị trừ ngay khi player **xác nhận di chuyển** (không phải khi đến nơi). Movement System là tiền điều kiện cho mọi hành động gameplay (làm quiz, tấn công lâu đài, mở Vault) — không di chuyển được đến location thì không thể tương tác với location đó.
+Movement System quản lý vị trí của từng player trên lưới **20×20** và chi phí năng lượng để di chuyển giữa các location. Mỗi player có một **energy pool** (**8 EP/lượt**, tự động nạp đầy sau mỗi lần di chuyển được commit). Để di chuyển đến một location, player tốn EP dựa trên **khoảng cách Manhattan × hệ số terrain** của location đích (Dijkstra trên complete graph). Nếu không đủ EP, di chuyển bị từ chối ngay lập tức.
+
+Cơ chế "reset sau mỗi move" **tự nhiên giới hạn player 1 move/lượt**: sau khi dùng 7–8 EP để di chuyển, EP còn lại là 0–1, không đủ để đi thêm bước nào. Sau khi quiz hoàn thành (commit), EP nạp đầy 8 cho lượt tiếp theo. Vault (**Kho Tri Thức**) được thiết kế cách xa tất cả spawn điểm để đảm bảo **không thể đến trong lượt đầu tiên**: gần nhất là Gold (9 EP), vượt quá budget 8 EP.
 
 ---
 
 ## 2. Player Fantasy
 
-Người chơi cảm thấy **"Mỗi bước di chuyển là một quyết định chiến lược."**
+Người chơi cảm thấy **"Mỗi lượt tôi có đúng một quyết định di chuyển thực sự."**
 
-- **Năng lượng = tài nguyên chiến thuật**: Tôi có 12 năng lượng mỗi trận. Tôi đi xa để khai thác Sắt (tốn nhiều) hay ở gần để làm nhiều câu hỏi gỗ dễ (tốn ít)? Không thể làm tất cả — phải chọn.
-- **Xem trước trước khi đi**: Khi hover vào location, tôi thấy ngay chi phí năng lượng và đường đi sáng lên trên bản đồ. Tôi biết mình có đủ năng lượng hay không *trước khi* nhấn xác nhận — không có bất ngờ bực bội.
-- **Terrain tạo cảm giác thế giới sống động**: Đi qua rừng tốn hơn đi đồng bằng, leo núi tốn nhất. Bản đồ không phải lưới phẳng vô hồn — có chiều sâu địa lý thực sự.
-- **Không bị phạt vì không biết**: Nếu không đủ năng lượng, game nói rõ lý do và không trừ gì cả. Không có "silent fail" gây bối rối.
+- **Năng lượng theo lượt**: Tôi có 8 EP mỗi lượt — vừa đủ để đi đến tài nguyên gần nhất, không đủ để chaining nhiều địa điểm. Mỗi lượt là một câu hỏi rõ ràng: tôi đi đâu hôm nay?
+- **Vault là mục tiêu dài hạn**: Kho Tri Thức ở trung tâm bản đồ — không thể đến ngay lượt 1. Phải qua một điểm trung gian (tài nguyên), mở ra câu chuyện "lập kế hoạch 2 lượt".
+- **Terrain tạo sắc thái chiến lược**: Rừng Gỗ gần Gold hơn nhưng tốn thêm 20% EP vì hệ số rừng. Núi Đá gần Red/Blue hơn nhưng tốn thêm 30%. Không phải mọi bước đi đều như nhau.
+- **Xem trước rõ ràng**: Hover vào location → thấy ngay chi phí EP và đường đi sáng lên — không có bất ngờ bực bội.
 
 ---
 
 ## 3. Detailed Rules
 
-**Rule 1: Energy Pool**
+**Rule 1: Energy Per Turn**
 - Mỗi player có 1 energy pool riêng (không chia sẻ với team)
-- Giá trị khởi đầu: 12 đơn vị — hồi phục đầy đủ khi match bắt đầu
-- Năng lượng **không hồi phục** trong suốt trận (fixed budget per match)
-- Năng lượng không thể xuống dưới 0 — di chuyển bị từ chối trước khi trừ
+- EP khởi đầu: **8 EP** khi match bắt đầu (`ENERGY_PER_TURN = 8`)
+- EP **tự động nạp đầy về 8 ngay sau mỗi `commit_move()`** (sau khi quiz hoàn thành)
+- EP không thể xuống dưới 0 — di chuyển bị từ chối trước khi trừ
+- EP còn lại sau move không tích lũy sang lượt tiếp — luôn reset về 8
 
-**Rule 2: Terrain Cost (bảng thống nhất)**
+**Rule 2: Edge Cost (công thức cạnh đồ thị)**
 
-| Terrain | Cost per tile |
-|---------|--------------|
-| Plain (đồng bằng) | 1 |
-| Forest (rừng) | 2 |
-| Mountain (núi) | 3 |
-| Water (sông/hồ) | 1.3 |
+Tất cả 10 location (+ spawn tents) tạo thành **complete graph** — mọi cặp location đều nối thẳng. Chi phí cạnh A → B:
 
-Water: passable (không blocking), chỉ tốn nhiều hơn Plain.
+```
+edge_cost(A, B) = manhattan_distance(A, B) × terrain_mult(B)
+```
+
+Hệ số terrain của location **đích** (`terrain_mult`):
+
+| Terrain      | Multiplier | Áp dụng cho             |
+|--------------|-----------|-------------------------|
+| Plain (đồng) | ×1.0      | Castles, Iron, Vault     |
+| Forest (rừng)| ×1.2      | Wood resources           |
+| Mountain (núi)| ×1.3     | Stone resources          |
 
 **Rule 3: Pathfinding**
-- Dùng Dijkstra từ vị trí hiện tại của player → location đích
-- Chi phí path = tổng terrain cost các ô trên đường đi ngắn nhất
-- Nếu không tồn tại path nào (tất cả đường bị chặn): move bị từ chối, hiển thị thông báo "Không thể đến vị trí này"
+- Dùng Dijkstra trên complete graph từ vị trí hiện tại → location đích
+- Trong complete graph với cost dựa trên khoảng cách, **direct hop luôn rẻ nhất** (triangle inequality)
+- Dijkstra được giữ nguyên để tương thích API và hỗ trợ partial-graph trong tương lai
 
-**Rule 4: Xác nhận di chuyển**
-- Năng lượng bị trừ ngay khi player nhấn xác nhận — không phải khi đến nơi
-- Nếu sau khi trừ energy < 0: move bị từ chối, energy không đổi
-- Sau khi trừ: player position cập nhật tức thì (không có animation di chuyển từng bước)
+**Rule 4: Xác nhận di chuyển (commit flow)**
+1. Player chọn location → `check_move_valid()` kiểm tra đủ EP và path tồn tại
+2. Nếu hợp lệ → Quiz System bắt đầu quiz (resource/vault) hoặc skip quiz (castle)
+3. Quiz pass → `commit_move()` được gọi:
+   - Trừ EP (sync qua RPC đến tất cả client)
+   - Cập nhật position
+   - Reset EP về 8 (`rpc_reset_turn_energy`) — tín hiệu `turn_reset` được emit
 
-**Rule 5: Player Position**
-- Mỗi player có 1 position duy nhất trên lưới (location_id hoặc null nếu chưa di chuyển)
-- Nhiều player có thể đứng cùng 1 tile (không có collision)
-- Position khởi đầu: spawn tile của team (xác định bởi Spawn Placement System)
+**Rule 5: Single-Move Enforcement (tự nhiên)**
+- Không có flag `has_moved` — giới hạn 1 move/lượt được đảm bảo bởi kinh tế EP:
+  - Move ngắn nhất (tài nguyên gần nhất từ spawn): ≥ 6.5 EP
+  - EP còn lại sau move: ≤ 1.5 EP — không đủ cho bất kỳ move hợp lệ nào
 
-**Rule 6: Path Preview (UI)**
-- Khi player hover vào location: hiển thị đường đi + tổng cost
-- Màu xanh lá = đủ năng lượng; màu đỏ = không đủ
-- Preview cập nhật mỗi 100ms (PATH_PREVIEW_UPDATE_RATE_MS)
+**Rule 6: Vault Gate (tự nhiên qua địa lý)**
+- Vault tại grid (10, 11) — khoảng cách đến các spawn:
+  - Gold (10, 2): 9 tiles × ×1.0 = **9.0 EP** > 8 → không thể lượt 1
+  - Red (2, 18): 15 tiles × ×1.0 = **15.0 EP** > 8 → không thể lượt 1
+  - Blue (18, 18): 15 tiles × ×1.0 = **15.0 EP** > 8 → không thể lượt 1
+
+**Rule 7: Player Position**
+- Mỗi player có 1 position duy nhất (location_id hoặc "" nếu chưa di chuyển)
+- Nhiều player có thể đứng cùng location (không có collision)
+- Position khởi đầu: spawn tent của team (xác định bởi SpawnPlacement System)
+
+**Rule 8: Path Preview (UI)**
+- Hover vào location → hiển thị đường đi và cost EP
+- Xanh = đủ EP; đỏ = không đủ EP
 
 ---
 
 ## 4. Formulas
 
-**Formula 1: Chi phí di chuyển (Path Cost)**
+**Formula 1: Manhattan Distance**
 ```
-path = Dijkstra(player.position, target_location)
-path_cost = sum(terrain_cost[tile] for tile in path)
+manhattan_distance(A, B) = |A.grid_x - B.grid_x| + |A.grid_y - B.grid_y|
 
-terrain_cost:
-  Plain    = 1.0
-  Forest   = 2.0
-  Mountain = 3.0
-  Water    = 1.3
-
-Ví dụ: Plain → Forest → Mountain
-  path_cost = 1.0 + 2.0 + 3.0 = 6.0
+Ví dụ: castle_gold (10,2) → resource_wood1 (8,6)
+  = |10-8| + |2-6| = 2 + 4 = 6 tiles
 ```
 
-**Formula 2: Kiểm tra đủ năng lượng**
+**Formula 2: Edge Cost**
 ```
+edge_cost(A → B) = manhattan_distance(A, B) × terrain_mult(B)
+
+terrain_mult:
+  Plain    = 1.0   (Castle, Iron, Vault)
+  Forest   = 1.2   (Wood)
+  Mountain = 1.3   (Stone)
+
+Ví dụ: castle_gold → resource_wood1
+  = 6 tiles × 1.2 (Forest) = 7.2 EP
+
+Ví dụ: castle_red → resource_stone1 (4,15)
+  = |2-4| + |18-15| × 1.3 = 5 × 1.3 = 6.5 EP
+```
+
+**Formula 3: Path Cost (Dijkstra)**
+```
+path_cost = Dijkstra(from_id, to_id)
+          = direct_edge_cost(from, to)  [trong complete graph — direct luôn optimal]
+
 can_move = (player.energy >= path_cost)
 
 IF can_move:
-  player.energy -= path_cost
-  player.position = target_location
+  rpc_sync_move(player_id, target_id, player.energy - path_cost)
+  rpc_reset_turn_energy(player_id, ENERGY_PER_TURN)  // = 8
 ELSE:
-  reject_move("Không đủ năng lượng. Cần %d, còn %d" % [path_cost, player.energy])
+  reject("Không đủ năng lượng. Cần %.0f, còn %.0f" % [path_cost, player.energy])
 ```
 
-**Formula 3: Path Preview (UI fill ratio)**
-```
-fill_ratio = player.energy / ENERGY_MAX   // 0.0 → 1.0
-path_affordable = (player.energy >= path_cost)
+**Formula 4: Bảng chi phí từ spawn (turn 1)**
 
-bar_color:
-  IF path_affordable: GREEN
-  ELSE:               RED
+| Từ | Đến | Dist | Mult | EP Cost | Trong budget? |
+|----|-----|------|------|---------|--------------|
+| castle_gold (10,2)  | resource_wood1 (8,6)   | 6  | 1.2 | **7.2** | ✅ |
+| castle_gold (10,2)  | resource_wood2 (12,6)  | 6  | 1.2 | **7.2** | ✅ |
+| castle_gold (10,2)  | vault (10,11)          | 9  | 1.0 | **9.0** | ❌ |
+| castle_red (2,18)   | resource_iron1 (6,15)  | 7  | 1.0 | **7.0** | ✅ |
+| castle_red (2,18)   | resource_stone1 (4,15) | 5  | 1.3 | **6.5** | ✅ |
+| castle_red (2,18)   | vault (10,11)          | 15 | 1.0 | **15.0**| ❌ |
+| castle_blue (18,18) | resource_iron2 (14,15) | 7  | 1.0 | **7.0** | ✅ |
+| castle_blue (18,18) | resource_stone2 (16,15)| 5  | 1.3 | **6.5** | ✅ |
+| castle_blue (18,18) | vault (10,11)          | 15 | 1.0 | **15.0**| ❌ |
 
-Hiển thị: "Chi phí: %d / %d năng lượng" % [path_cost, player.energy]
-```
+**Formula 5: Chi phí turn 2 đến Vault (sau EP reset)**
 
-**Formula 4: Reset năng lượng khi match bắt đầu**
-```
-ON match_start():
-  FOR each player:
-    player.energy = ENERGY_MAX  // = 12
-    player.position = team_spawn_tile
-```
+| Từ | Đến | Dist | Mult | EP Cost | Trong budget? |
+|----|-----|------|------|---------|--------------|
+| resource_wood1 (8,6)   | vault (10,11) | 7 | 1.0 | **7.0** | ✅ |
+| resource_wood2 (12,6)  | vault (10,11) | 7 | 1.0 | **7.0** | ✅ |
+| resource_iron1 (6,15)  | vault (10,11) | 8 | 1.0 | **8.0** | ✅ (sát budget) |
+| resource_iron2 (14,15) | vault (10,11) | 8 | 1.0 | **8.0** | ✅ (sát budget) |
+| resource_stone1 (4,15) | vault (10,11) | 10| 1.0 | **10.0**| ❌ → cần thêm 1 hop |
+| resource_stone2 (16,15)| vault (10,11) | 10| 1.0 | **10.0**| ❌ → cần thêm 1 hop |
 
 ---
 
 ## 5. Edge Cases
 
 **EC1: Không đủ năng lượng**
-- Tình huống: Player chọn location cách 8 ô (cost=10), chỉ còn 7 energy
-- Xử lý: Move bị từ chối, energy giữ nguyên, hiện thông báo "Không đủ năng lượng. Cần 10, còn 7"
-- Kết quả: Player không bị phạt, có thể chọn location gần hơn
+- Tình huống: Player cố đi đến vault từ spawn gold (9.0 EP > 8 EP)
+- Xử lý: `check_move_valid()` reject, emit `move_rejected(session_id, "Không đủ năng lượng. Cần 9, còn 8")`; `rpc_move_rejected` gửi thông báo đến client
+- Kết quả: EP không đổi, player chọn lại được
 
-**EC2: Player ở vị trí null (chưa di chuyển lần nào)**
-- Tình huống: Match vừa bắt đầu, player chưa rời spawn tile
-- Xử lý: Position = spawn tile, Dijkstra tính từ spawn tile bình thường
-- Kết quả: Lần đi đầu tiên hoạt động như mọi lần khác
+**EC2: Player chưa di chuyển lần nào (position = "")**
+- Tình huống: Match vừa bắt đầu, `_position[session_id] = ""`
+- Xử lý: `_dijkstra_cost` resolve "" thành `_first_plain_location()` làm fallback start
+- Kết quả: Dijkstra vẫn hoạt động — nhưng trong thực tế spawn tent đã được gán trước
 
-**EC3: Không có path đến đích (all paths blocked)**
-- Tình huống: Cấu hình map đặc biệt khiến location bị vây hoàn toàn
-- Xử lý: Dijkstra trả về null path → move bị từ chối, hiện "Không thể đến vị trí này"
-- Kết quả: Energy không bị trừ, player không bị stuck
+**EC3: Không có path đến đích**
+- Tình huống: `to_id` không tồn tại trong `MapManager.all_locations()`
+- Xử lý: `check_move_valid()` reject với "invalid_location" trước khi gọi Dijkstra
+- Kết quả: EP không trừ, không crash
 
-**EC4: Match bị pause khi player đang xem path preview**
+**EC4: Đứng ngay tại location đích**
+- Tình huống: Player nhấn "Đến đây" ngay tại location hiện tại
+- Xử lý: `from_id == target_id` → reject "already_at_location"
+- Kết quả: EP không trừ
+
+**EC5: Match bị pause khi player đang xem path preview**
 - Tình huống: Host pause đúng lúc player hover xem chi phí di chuyển
-- Xử lý: Path preview bị ẩn cùng với Action Overlay; energy và position không thay đổi; resume → preview hoạt động lại bình thường
-- Kết quả: Pause không gây mất dữ liệu di chuyển
+- Xử lý: Action Overlay bị disable, path preview ẩn; EP và position không thay đổi
+- Kết quả: Resume → preview hoạt động lại, không mất data
 
-**EC5: Player disconnect khi đang ở giữa move confirm**
-- Tình huống: Player gửi move request lên server rồi mất kết nối
-- Xử lý: Server đã validate → move được thực hiện, energy bị trừ, position cập nhật; khi reconnect player thấy vị trí mới và energy mới
-- Kết quả: Server-authoritative, không rollback vì đã confirmed
+**EC6: Player disconnect sau khi server gọi commit_move**
+- Tình huống: Server commit → RPC gửi nhưng client đã offline
+- Xử lý: Server-authoritative — move và EP reset đều committed; khi reconnect client nhận `rpc_sync_all` snapshot đầy đủ
+- Kết quả: Client sync về đúng state, không rollback
+
+**EC7: Stone teams đến Vault (turn 2 không đủ EP)**
+- Tình huống: Red/Blue team đến stone1/stone2 (turn 1), stone→vault = 10 EP > 8
+- Xử lý: Move bị reject; player phải đi qua iron1/iron2 trước (iron→vault = 8 EP ✅)
+- Kết quả: Stone users cần thêm 1 turn so với iron users — asymmetry có chủ ý
 
 ---
 
@@ -146,75 +194,88 @@ ON match_start():
 
 **Upstream (Movement System phụ thuộc vào):**
 
-1. **Spawn Placement System** (`design/gdd/spawn-placement.md`)
-   - Cung cấp: spawn tile của mỗi team → làm position khởi đầu của player
-   - Contract: Spawn tile phải là Plain terrain, hợp lệ trên lưới 12×12
+1. **Map System** (`design/gdd/map-system.md`)
+   - Cung cấp: `all_locations()` — dict gồm LOCATIONS + dynamic_locations
+   - Cung cấp: `grid_x`, `grid_y`, `terrain` của từng location → dùng để tính `_edge_cost`
+   - Contract: Map System phải cung cấp đủ `grid_x`, `grid_y` cho mọi location
 
-2. **Map System** (`design/gdd/map-system.md`)
-   - Cung cấp: terrain type của từng ô → dùng để tính path cost
-   - Cung cấp: danh sách location hợp lệ → validate move target
-   - Contract: Map System phải expose `get_terrain(tile)` và `get_location(tile)`
+2. **Spawn Placement System** (`design/gdd/spawn-placement.md`)
+   - Cung cấp: spawn location_id của mỗi team slot → position khởi đầu
+   - Contract: Spawn location phải tồn tại trong `all_locations()`
 
 3. **Match State Machine** (`design/gdd/match-state-machine.md`)
-   - Lắng nghe: `on_match_start()` → reset energy + position cho tất cả players
-   - Lắng nghe: `on_match_paused()` → freeze path preview
-   - Contract: Movement chỉ hoạt động khi `match_state == PLAYING`
+   - Lắng nghe: `match_state_changed(PLAYING)` → gọi `_reset_all_players()`
+   - Contract: Movement chỉ validate move khi `match_state == PLAYING`
 
 **Downstream (các hệ thống phụ thuộc vào Movement System):**
 
-1. **Input System** (`design/gdd/input-system.md`)
-   - Dùng: `get_path_cost(player, target)` để preview trước khi submit move
-   - Dùng: `validate_move(player, target)` khi player xác nhận di chuyển
+1. **Quiz System** (`design/gdd/quiz-system.md`)
+   - Dùng: `check_move_valid()` để kiểm tra trước quiz; `commit_move()` sau khi quiz pass
+   - Lắng nghe: không trực tiếp — GameMap điều phối luồng check → quiz → commit
 
-2. **Quiz System** (`design/gdd/quiz-system.md`)
-   - Dùng: `player.position` để xác định location type → chọn độ khó câu hỏi
-
-3. **UI/HUD System** (`design/gdd/ui-hud-system.md`)
-   - Lắng nghe: `energy_updated(player_id, energy)` → cập nhật hiển thị energy bar
+2. **UI/HUD System** (`design/gdd/ui-hud-system.md`)
+   - Lắng nghe: `energy_updated(player_id, energy)` → cập nhật energy bar
    - Lắng nghe: `position_updated(player_id, location_id)` → cập nhật token trên map
+   - Lắng nghe: `turn_reset(player_id)` → reset energy bar về đầy, hiện trạng thái "lượt mới"
+   - Lắng nghe: `move_rejected(player_id, reason)` → hiện toast lý do từ chối
+
+3. **Input System / GameMap** (`design/gdd/input-system.md`)
+   - Dùng: `get_path_cost(from, to)` để preview cost khi hover
+   - Dùng: `check_move_valid()` → quiz gate → `commit_move()` sequence
 
 ---
 
 ## 7. Tuning Knobs
 
-| Thông số | Default | Safe Range | Gameplay Impact |
+| Thông số | Giá trị | Safe Range | Gameplay Impact |
 |----------|---------|-----------|-----------------|
-| **ENERGY_MAX** | 12 | 8 – 20 | Budget di chuyển mỗi trận. Thấp = buộc player ở gần, ít khám phá. Cao = tự do hơn, chiến lược rộng hơn. |
-| **TERRAIN_COST_PLAIN** | 1.0 | 1.0 (fixed) | Baseline — không nên thay đổi |
-| **TERRAIN_COST_FOREST** | 2.0 | 1.5 – 3.0 | Tăng = rừng khó đi hơn, tài nguyên Gỗ đắt hơn để tiếp cận |
-| **TERRAIN_COST_MOUNTAIN** | 3.0 | 2.0 – 4.0 | Tăng = núi khó đi hơn, tài nguyên Sắt đắt hơn để tiếp cận |
-| **TERRAIN_COST_WATER** | 1.3 | 1.0 – 2.0 | Tăng = sông trở thành rào cản đáng kể thay vì chỉ nhẹ hơn rừng |
-| **PATH_PREVIEW_UPDATE_RATE_MS** | 100 | 50 – 200 | Tốc độ cập nhật preview khi hover. Thấp = mượt hơn, tốn CPU hơn |
+| **ENERGY_PER_TURN** | 8 | 6 – 10 | Budget EP mỗi lượt. Giảm → ít location tiếp cận được từ spawn. Tăng → có thể đến nhiều nơi hơn, vault có thể bị đến sớm. **Giữ ≤ 8 để vault (9 EP từ Gold) không bị đến lượt 1.** |
+| **ENERGY_WARNING_THRESHOLD** | 2 | 1 – 3 | EP dưới ngưỡng này UI hiện cảnh báo "Sắp hết EP". Không ảnh hưởng gameplay. |
+| **TERRAIN_MULT_PLAIN** | 1.0 | 1.0 (fixed) | Baseline — không thay đổi để giữ công thức nhất quán |
+| **TERRAIN_MULT_FOREST** | 1.2 | 1.1 – 1.5 | Tăng → Rừng Gỗ đắt hơn từ Gold; giảm → Gold có lợi thế tiếp cận wood dễ hơn |
+| **TERRAIN_MULT_MOUNTAIN** | 1.3 | 1.1 – 1.6 | Tăng → Núi Đá đắt hơn từ Red/Blue; có thể khiến Stone → Vault (10 EP) ngày càng khó với Red/Blue |
+
+**Ràng buộc quan trọng khi tune:**
+- `ENERGY_PER_TURN` phải < (manhattan_distance(castle_gold, vault) × TERRAIN_MULT_PLAIN)
+  = 9 × 1.0 = 9.0. Giữ `ENERGY_PER_TURN ≤ 8` để vault luôn cần ≥ 2 turns.
+- (castle_gold → wood) + (wood → vault) phải ≤ 8 EP để team Gold có thể đến vault turn 2:
+  7.2 EP (wood1 từ gold) → reset → 7.0 EP (vault từ wood1) ✅
 
 ---
 
 ## 8. Acceptance Criteria
 
 **Energy Pool:**
-- [ ] Match start → mỗi player có đúng 12 energy, position = spawn tile
-- [ ] Di chuyển hợp lệ → energy bị trừ đúng path cost, position cập nhật
-- [ ] Di chuyển vượt energy → bị từ chối, energy không đổi, hiện thông báo rõ lý do
-- [ ] Energy không bao giờ xuống dưới 0
+- [ ] Match start → mỗi player có đúng 8 EP, position = spawn tent
+- [ ] Di chuyển hợp lệ → EP bị trừ đúng `manhattan_distance × terrain_mult`, position cập nhật
+- [ ] Sau `commit_move` → EP reset về 8, `turn_reset(player_id)` được emit trên tất cả client
+- [ ] Di chuyển vượt EP → bị từ chối, EP không đổi, thông báo rõ số EP cần và còn
+- [ ] EP không bao giờ xuống dưới 0
+
+**Vault Gate:**
+- [ ] Từ castle_gold: `get_path_cost("castle_gold", "vault")` = 9.0 EP
+- [ ] `check_move_valid(gold_session, "vault")` trả về false khi EP = 8 (turn 1)
+- [ ] Từ resource_wood1: `get_path_cost("resource_wood1", "vault")` = 7.0 EP ≤ 8 → hợp lệ turn 2
+- [ ] Từ resource_iron1: `get_path_cost("resource_iron1", "vault")` = 8.0 EP ≤ 8 → hợp lệ turn 2
+
+**Single-Move Enforcement:**
+- [ ] Sau mỗi `commit_move`, player còn ≤ 1 EP (không đủ cho bất kỳ valid move nào) trước khi reset
+- [ ] EP reset xảy ra **sau** khi trừ chi phí (không thể dùng EP reset để chain move trong cùng lượt)
+- [ ] Không có flag `has_moved` trong code — kiểm tra bằng EP economics
 
 **Pathfinding:**
-- [ ] Dijkstra trả về đường đi ngắn nhất theo terrain cost (không phải Manhattan distance)
-- [ ] Path cost = tổng terrain cost các ô trên path (Plain=1, Forest=2, Mountain=3, Water=1.3)
-- [ ] Location không có path → move bị từ chối, hiện "Không thể đến vị trí này"
+- [ ] `get_path_cost("castle_gold", "resource_wood1")` = 7.2 EP
+- [ ] `get_path_cost("castle_red", "resource_stone1")` = 6.5 EP
+- [ ] `get_path_cost("castle_blue", "resource_iron2")` = 7.0 EP
+- [ ] Location không tồn tại → `check_move_valid` từ chối "invalid_location"
+- [ ] `from_id == to_id` → từ chối "already_at_location"
 
 **Path Preview:**
-- [ ] Hover vào location → hiển thị đường đi + tổng cost trên map
-- [ ] Đủ energy → đường đi màu xanh lá
-- [ ] Không đủ energy → đường đi màu đỏ
-- [ ] Preview cập nhật khi hover sang location khác (≤ 100ms)
-- [ ] Pause → preview ẩn; resume → preview hoạt động lại
+- [ ] Hover vào location → hiển thị EP cost và đường đi trên map
+- [ ] Đủ EP → đường màu xanh lá; không đủ → đường màu đỏ
 
-**Position:**
-- [ ] Nhiều player cùng tile → không conflict, cả hai tồn tại bình thường
-- [ ] Reconnect sau disconnect → player thấy đúng position và energy hiện tại
-
-**Edge Cases:**
-- [ ] [EC1] Thông báo lỗi hiển thị đúng số energy cần và còn
-- [ ] [EC2] Player chưa di chuyển lần nào vẫn pathfind được từ spawn tile
-- [ ] [EC3] All paths blocked → từ chối không trừ energy
-- [ ] [EC4] Pause mid-preview → không trừ energy, không di chuyển
-- [ ] [EC5] Disconnect sau confirm → server commit move, client sync khi reconnect
+**Multiplayer Sync:**
+- [ ] `rpc_sync_move` cập nhật đúng position và EP trên tất cả 3 client
+- [ ] `rpc_reset_turn_energy` nạp đúng EP = 8 trên tất cả 3 client sau mỗi commit
+- [ ] `rpc_sync_all` khi match start đồng bộ đúng EP=8 và position cho tất cả players
+- [ ] Reconnect → `rpc_sync_all` gửi snapshot đầy đủ, client sync về đúng state

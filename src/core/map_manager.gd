@@ -16,17 +16,22 @@ enum ResourceState { AVAILABLE, DEPLETED }
 # 3 castles form a triangle; 6 resource sites surround them; 1 Knowledge Vault centre
 # ---------------------------------------------------------------------------
 
+## Grid 20×20. Costs: edge_cost = manhattan_distance × terrain_mult(destination).
+## Terrain multipliers: Plain=1.0, Forest=1.2, Mountain=1.3 (see MovementSystem).
+## Vault (10,11) is 9 tiles from castle_gold — unreachable in turn 1 with ENERGY_PER_TURN=8.
+## Gold reaches vault via wood (turn 1 → wood, turn 2 → vault, 7 EP).
+## Red/Blue reach vault via iron (turn 1 → iron 7 EP, turn 2 → vault 8 EP).
 const LOCATIONS: Dictionary = {
-	"castle_gold":    { "type": LocationType.CASTLE,          "grid_x": 6,  "grid_y": 2,  "terrain": TerrainType.PLAIN,    "display_name": "Thành Cổ Loa",     "short_name": "Cổ Loa"        },
-	"castle_red":     { "type": LocationType.CASTLE,          "grid_x": 2,  "grid_y": 9,  "terrain": TerrainType.PLAIN,    "display_name": "Thành Thăng Long", "short_name": "Thăng Long"    },
-	"castle_blue":    { "type": LocationType.CASTLE,          "grid_x": 10, "grid_y": 9,  "terrain": TerrainType.PLAIN,    "display_name": "Kinh Thành Huế",   "short_name": "Kinh Huế"      },
-	"resource_wood1": { "type": LocationType.RESOURCE_WOOD,   "grid_x": 3,  "grid_y": 4,  "terrain": TerrainType.FOREST,   "display_name": "Rừng Gỗ A",        "short_name": "Rừng Gỗ A"    },
-	"resource_wood2": { "type": LocationType.RESOURCE_WOOD,   "grid_x": 9,  "grid_y": 4,  "terrain": TerrainType.FOREST,   "display_name": "Rừng Gỗ B",        "short_name": "Rừng Gỗ B"    },
-	"resource_stone1":{ "type": LocationType.RESOURCE_STONE,  "grid_x": 1,  "grid_y": 6,  "terrain": TerrainType.MOUNTAIN, "display_name": "Núi Đá A",         "short_name": "Núi Đá A"     },
-	"resource_stone2":{ "type": LocationType.RESOURCE_STONE,  "grid_x": 11, "grid_y": 6,  "terrain": TerrainType.MOUNTAIN, "display_name": "Núi Đá B",         "short_name": "Núi Đá B"     },
-	"resource_iron1": { "type": LocationType.RESOURCE_IRON,   "grid_x": 5,  "grid_y": 7,  "terrain": TerrainType.PLAIN,    "display_name": "Mỏ Sắt A",         "short_name": "Mỏ Sắt A"     },
-	"resource_iron2": { "type": LocationType.RESOURCE_IRON,   "grid_x": 7,  "grid_y": 7,  "terrain": TerrainType.PLAIN,    "display_name": "Mỏ Sắt B",         "short_name": "Mỏ Sắt B"     },
-	"vault":          { "type": LocationType.KNOWLEDGE_VAULT, "grid_x": 6,  "grid_y": 6,  "terrain": TerrainType.PLAIN,    "display_name": "Kho Tri Thức",     "short_name": "Kho Tri Thức" },
+	"castle_gold":     { "type": LocationType.CASTLE,          "grid_x": 10, "grid_y": 2,  "terrain": TerrainType.PLAIN,    "display_name": "Thành Cổ Loa",     "short_name": "Cổ Loa"        },
+	"castle_red":      { "type": LocationType.CASTLE,          "grid_x": 2,  "grid_y": 18, "terrain": TerrainType.PLAIN,    "display_name": "Thành Thăng Long", "short_name": "Thăng Long"    },
+	"castle_blue":     { "type": LocationType.CASTLE,          "grid_x": 18, "grid_y": 18, "terrain": TerrainType.PLAIN,    "display_name": "Kinh Thành Huế",   "short_name": "Kinh Huế"      },
+	"resource_wood1":  { "type": LocationType.RESOURCE_WOOD,   "grid_x": 8,  "grid_y": 6,  "terrain": TerrainType.FOREST,   "display_name": "Rừng Gỗ A",        "short_name": "Rừng Gỗ A"    },
+	"resource_wood2":  { "type": LocationType.RESOURCE_WOOD,   "grid_x": 12, "grid_y": 6,  "terrain": TerrainType.FOREST,   "display_name": "Rừng Gỗ B",        "short_name": "Rừng Gỗ B"    },
+	"resource_stone1": { "type": LocationType.RESOURCE_STONE,  "grid_x": 4,  "grid_y": 15, "terrain": TerrainType.MOUNTAIN, "display_name": "Núi Đá A",         "short_name": "Núi Đá A"     },
+	"resource_stone2": { "type": LocationType.RESOURCE_STONE,  "grid_x": 16, "grid_y": 15, "terrain": TerrainType.MOUNTAIN, "display_name": "Núi Đá B",         "short_name": "Núi Đá B"     },
+	"resource_iron1":  { "type": LocationType.RESOURCE_IRON,   "grid_x": 6,  "grid_y": 15, "terrain": TerrainType.PLAIN,    "display_name": "Mỏ Sắt A",         "short_name": "Mỏ Sắt A"     },
+	"resource_iron2":  { "type": LocationType.RESOURCE_IRON,   "grid_x": 14, "grid_y": 15, "terrain": TerrainType.PLAIN,    "display_name": "Mỏ Sắt B",         "short_name": "Mỏ Sắt B"     },
+	"vault":           { "type": LocationType.KNOWLEDGE_VAULT, "grid_x": 10, "grid_y": 11, "terrain": TerrainType.PLAIN,    "display_name": "Kho Tri Thức",     "short_name": "Kho Tri Thức" },
 }
 
 ## Terrain movement energy cost per tile (see map-system.md §4).

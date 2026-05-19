@@ -40,7 +40,7 @@ const _TEXTS: Dictionary = {
 		"offline":    "MẤT KẾT NỐI",
 		"quiz":       "QUIZ",
 		"me_suffix":  " (Bạn)",
-		"energy_fmt": "E: %d/12",
+		"energy_fmt": "E: %d/%d",
 		"no_pos":     "---",
 	},
 	"EN": {
@@ -50,7 +50,7 @@ const _TEXTS: Dictionary = {
 		"offline":    "OFFLINE",
 		"quiz":       "QUIZ",
 		"me_suffix":  " (You)",
-		"energy_fmt": "E: %d/12",
+		"energy_fmt": "E: %d/%d",
 		"no_pos":     "---",
 	},
 }
@@ -417,10 +417,11 @@ func _add_player_card(session_id: String, is_compact: bool) -> void:
 	if not is_compact:
 		var energy_row := HBoxContainer.new()
 		energy_row.mouse_filter = MOUSE_FILTER_IGNORE
+		energy_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 		energy_row.add_theme_constant_override("separation", int(ENERGY_CELL_GAP))
 		content_vbox.add_child(energy_row)
 
-		for i: int in range(12):
+		for i: int in range(MovementSystem.ENERGY_PER_TURN):
 			var cell := Panel.new()
 			cell.mouse_filter = MOUSE_FILTER_IGNORE
 			cell.custom_minimum_size = Vector2(ENERGY_CELL_SIZE, ENERGY_CELL_SIZE)
@@ -472,7 +473,7 @@ func _add_player_card(session_id: String, is_compact: bool) -> void:
 		_update_energy_cells(session_id, energy)
 	else:
 		if energy_lbl != null:
-			energy_lbl.text = _t("energy_fmt") % roundi(energy)
+			energy_lbl.text = _t("energy_fmt") % [roundi(energy), MovementSystem.ENERGY_PER_TURN]
 
 	# --- Lưu data dict ---
 	var data: Dictionary = {
@@ -530,7 +531,7 @@ func _on_energy_updated(player_id: String, energy: float) -> void:
 	else:
 		var lbl := data.get("energy_lbl") as Label
 		if lbl != null:
-			lbl.text = _t("energy_fmt") % roundi(energy)
+			lbl.text = _t("energy_fmt") % [roundi(energy), MovementSystem.ENERGY_PER_TURN]
 
 
 func _on_position_updated(player_id: String, location_id: String) -> void:
@@ -582,7 +583,7 @@ func _on_colorblind_mode_changed(_mode: String) -> void:
 # Helpers
 # ---------------------------------------------------------------------------
 
-## Cập nhật 12 energy cells theo giá trị energy hiện tại.
+## Cập nhật energy cells theo giá trị energy hiện tại.
 ## Dùng cached StyleBoxFlat từ data dict — không tạo object mới trong signal handler.
 func _update_energy_cells(session_id: String, energy_value: float) -> void:
 	var data := _player_cards.get(session_id, {}) as Dictionary
@@ -591,7 +592,7 @@ func _update_energy_cells(session_id: String, energy_value: float) -> void:
 	var styles: Array = data.get("energy_styles", []) as Array
 	if styles.is_empty():
 		return
-	var filled: int = clampi(roundi(energy_value), 0, 12)
+	var filled: int = clampi(roundi(energy_value), 0, MovementSystem.ENERGY_PER_TURN)
 	var team_id: GameState.TeamID = _get_player_team(session_id)
 	var tc: Color = SettingsManager.get_team_color(team_id)
 	for i: int in range(styles.size()):

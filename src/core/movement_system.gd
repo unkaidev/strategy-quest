@@ -1,6 +1,7 @@
 ## MovementSystem — Per-player energy pool and server-authoritative move validation.
-## Energy: max 12, fixed budget per match (no regen during match).
-## Pathfinding: Dijkstra on location graph (10 named nodes).
+## Energy: ENERGY_PER_TURN resets to full after each committed move (per-turn model).
+## Cost: manhattan_distance(from, to) × terrain_mult(destination).
+## Vault (10,11) costs 9 EP from castle_gold — always exceeds ENERGY_PER_TURN=8.
 ## See: design/gdd/movement-system.md
 extends Node
 
@@ -8,14 +9,15 @@ extends Node
 # Constants — Tuning knobs (movement-system.md §7)
 # ---------------------------------------------------------------------------
 
-const ENERGY_MAX: int = 12
+## EP granted at the start of each turn (resets after every committed move).
+const ENERGY_PER_TURN: int = 8
 ## EP threshold below which the UI shows a low-energy warning.
-const ENERGY_WARNING_THRESHOLD: int = 3
+const ENERGY_WARNING_THRESHOLD: int = 2
 
-const TERRAIN_COST_PLAIN: float    = 1.0
-const TERRAIN_COST_FOREST: float   = 2.0
-const TERRAIN_COST_MOUNTAIN: float = 3.0
-const TERRAIN_COST_WATER: float    = 1.3  # Forward-compat; no water locations currently
+## Per-tile cost multipliers (applied to manhattan_distance in _edge_cost).
+const TERRAIN_MULT_PLAIN:    float = 1.0
+const TERRAIN_MULT_FOREST:   float = 1.2
+const TERRAIN_MULT_MOUNTAIN: float = 1.3
 
 # ---------------------------------------------------------------------------
 # Signals
@@ -27,6 +29,8 @@ signal energy_updated(player_id: String, energy: float)
 signal position_updated(player_id: String, location_id: String)
 ## Server: emitted with session_id. Client: emitted with "" via rpc_move_rejected.
 signal move_rejected(player_id: String, reason: String)
+## Emitted on ALL peers when a player's turn energy resets (move committed).
+signal turn_reset(player_id: String)
 
 # ---------------------------------------------------------------------------
 # State — server-authoritative, synced to clients via RPC
@@ -102,19 +106,19 @@ func check_move_valid(session_id: String, target_id: String) -> bool:
 
 	var path_cost := _dijkstra_cost(from_id, target_id)
 	if path_cost < 0.0:
-		_reject(session_id, "Không thể đến vị trí này")
+		_reject(session_id, "no_path")
 		return false
 
 	var current_energy: float = _energy.get(session_id, 0.0) as float
 	if current_energy < path_cost:
-		_reject(session_id,
-			"Không đủ năng lượng. Cần %.0f, còn %.0f" % [path_cost, current_energy])
+		_reject(session_id, "insufficient_energy")
 		return false
 
 	return true
 
 
-## Server-only: commit a previously validated move (deduct energy, update position).
+## Server-only: commit a previously validated move (deduct energy, update position,
+## then reset energy to ENERGY_PER_TURN for the next turn).
 ## Must be called only after check_move_valid() returned true for the same session+target.
 ##
 ## Example:
@@ -126,7 +130,9 @@ func commit_move(session_id: String, target_id: String) -> void:
 	var from_id: String = _position.get(session_id, "") as String
 	var path_cost := _dijkstra_cost(from_id, target_id)
 	var current_energy: float = _energy.get(session_id, 0.0) as float
+	# Sync the move with post-deduction energy, then immediately reset to full turn energy.
 	rpc_sync_move.rpc(session_id, target_id, current_energy - path_cost)
+	rpc_reset_turn_energy.rpc(session_id, float(ENERGY_PER_TURN))
 
 
 ## Server-only: validate and execute a move proposal atomically (for castle moves).
@@ -161,9 +167,10 @@ func reset() -> void:
 # Private — Dijkstra on location graph
 # ---------------------------------------------------------------------------
 # Graph: 10 named LOCATIONS as nodes, fully connected (complete graph).
-# Edge cost A → B = terrain_cost(B) — cost to ENTER location B (design §4 Formula 1).
-# Dijkstra sums these, giving path_cost = Σ terrain_cost(location) for each hop.
-# Excludes the starting location (you are already there, no entry cost).
+# Edge cost A → B = manhattan_distance(A, B) × terrain_mult(B).
+# In a complete graph with distance-based costs the triangle inequality guarantees
+# the direct hop is always cheapest — Dijkstra effectively returns the direct cost.
+# Keeping Dijkstra preserves the API and allows future partial-graph restrictions.
 
 func _dijkstra_cost(from_id: String, to_id: String) -> float:
 	if from_id == to_id:
@@ -217,15 +224,17 @@ func _pick_min(dist: Dictionary, visited: Dictionary) -> String:
 
 
 func _edge_cost(from_data: Dictionary, to_data: Dictionary) -> float:
-	return _terrain_cost(to_data["terrain"] as MapManager.TerrainType)
+	var dx: int = abs((from_data["grid_x"] as int) - (to_data["grid_x"] as int))
+	var dy: int = abs((from_data["grid_y"] as int) - (to_data["grid_y"] as int))
+	return float(dx + dy) * _terrain_mult(to_data["terrain"] as MapManager.TerrainType)
 
 
-func _terrain_cost(terrain: MapManager.TerrainType) -> float:
+func _terrain_mult(terrain: MapManager.TerrainType) -> float:
 	match terrain:
-		MapManager.TerrainType.PLAIN:    return TERRAIN_COST_PLAIN
-		MapManager.TerrainType.FOREST:   return TERRAIN_COST_FOREST
-		MapManager.TerrainType.MOUNTAIN: return TERRAIN_COST_MOUNTAIN
-		_:                               return TERRAIN_COST_PLAIN
+		MapManager.TerrainType.PLAIN:    return TERRAIN_MULT_PLAIN
+		MapManager.TerrainType.FOREST:   return TERRAIN_MULT_FOREST
+		MapManager.TerrainType.MOUNTAIN: return TERRAIN_MULT_MOUNTAIN
+		_:                               return TERRAIN_MULT_PLAIN
 
 
 func _first_plain_location(all_locs: Dictionary = {}) -> String:
@@ -243,7 +252,7 @@ func _first_plain_location(all_locs: Dictionary = {}) -> String:
 func _reset_all_players() -> void:
 	var team_slot_index: Dictionary = {}  # int(TeamID) → next slot index
 	for player_id: String in GameState.players:
-		_energy[player_id] = float(ENERGY_MAX)
+		_energy[player_id] = float(ENERGY_PER_TURN)
 		var player_data: Dictionary = GameState.players[player_id] as Dictionary
 		var team_id: GameState.TeamID = \
 			player_data.get("team_id", GameState.TeamID.NONE) as GameState.TeamID
@@ -298,3 +307,12 @@ func rpc_move_rejected(reason: String) -> void:
 	if multiplayer.is_server():
 		return
 	move_rejected.emit("", reason)
+
+
+## Reset a player's energy to full turn budget after their move completes.
+## call_local so server state also updates; fires turn_reset signal on all peers.
+@rpc("authority", "call_local", "reliable")
+func rpc_reset_turn_energy(player_id: String, new_energy: float) -> void:
+	_energy[player_id] = new_energy
+	energy_updated.emit(player_id, new_energy)
+	turn_reset.emit(player_id)
